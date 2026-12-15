@@ -131,6 +131,61 @@ label{display:block;font-size:12px;letter-spacing:.03em;text-transform:uppercase
 .hero .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc2);
   font-weight:700;margin-bottom:8px}
 .hero .sub{color:var(--dim);font-size:14.5px;margin-top:8px;max-width:46ch}
+.hero h1{background:linear-gradient(100deg,#fff 20%,#b9c0ff 50%,#fff 80%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  background-size:220% 100%;animation:sheen 9s linear infinite}
+@keyframes sheen{to{background-position:-220% 0}}
+
+/* quest mix bar */
+.mix{margin-top:18px;max-width:520px}
+.mixbar{display:flex;height:9px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.07);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.mixbar i{display:block;height:100%;width:0;transition:width .9s var(--ease)}
+.mixbar i[data-mix="done"]{background:linear-gradient(90deg,#4f5b78,#6c7ea3)}
+.mixbar i[data-mix="live"]{background:linear-gradient(90deg,#2f9e57,#4ade80)}
+.mixbar i[data-mix="ready"]{background:linear-gradient(90deg,#c99413,#fbbf24)}
+.mixbar i[data-mix="open"]{background:linear-gradient(90deg,#3b4370,#5865f2)}
+.mixleg{display:flex;flex-wrap:wrap;gap:12px;margin-top:9px;font-size:11.5px;color:var(--dim)}
+.mixleg span{display:inline-flex;align-items:center;gap:6px}
+.mixleg b{width:7px;height:7px;border-radius:2px;display:inline-block}
+.mixleg em{font-style:normal;color:var(--txt);font-weight:700;font-variant-numeric:tabular-nums}
+.mixleg .d-done{background:#6c7ea3}.mixleg .d-live{background:#4ade80}
+.mixleg .d-ready{background:#fbbf24}.mixleg .d-open{background:#5865f2}
+
+/* progress line under the topbar */
+#prog{position:fixed;top:0;left:0;height:2px;width:100%;z-index:40;transform-origin:0 50%;
+  transform:scaleX(0);background:linear-gradient(90deg,var(--acc),var(--acc2),var(--ok));
+  transition:transform .12s linear}
+
+/* avatar + per-account ring */
+.ava{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  font-size:14px;font-weight:800;letter-spacing:-.02em;color:#fff;flex:0 0 38px;
+  border:1px solid rgba(255,255,255,.14);position:relative;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 18px -10px rgba(0,0,0,.9)}
+.ava.run::after{content:"";position:absolute;right:-2px;bottom:-2px;width:9px;height:9px;
+  border-radius:50%;background:var(--ok);border:2px solid #14171f;animation:pulse 2.4s infinite}
+.miniring{width:40px;height:40px;flex:0 0 40px;display:block}
+.miniring svg{width:100%;height:100%;display:block}
+.miniring circle{fill:none;stroke-width:8;stroke-linecap:round}
+.miniring .bg{stroke:rgba(255,255,255,.08)}
+.miniring .fg{stroke:var(--acc2);stroke-dasharray:1;stroke-dashoffset:1;
+  transition:stroke-dashoffset 1s var(--ease)}
+.miniring.idle .fg{stroke:var(--dim2)}
+
+/* status ribbon down the left edge of an account card */
+.acc{position:relative}
+.acc::after{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;height:auto;
+  border-radius:0 4px 4px 0;background:var(--dim2);opacity:.55;transition:background .3s,opacity .3s}
+.acc.is-run::after{background:var(--ok);opacity:.9;box-shadow:0 0 12px rgba(74,222,128,.6)}
+.acc.is-warn::after{background:var(--warn);opacity:.85}
+.acc.is-bad::after{background:var(--bad);opacity:.9}
+.acc{transition:transform .3s var(--ease),border-color .3s}
+@media(hover:hover){.acc:hover{transform:translateY(-2px);border-color:var(--line-2)}}
+
+/* value flash when a number changes */
+@keyframes bump{0%{transform:translateY(0);opacity:1}35%{transform:translateY(-3px);opacity:.75}
+  100%{transform:translateY(0);opacity:1}}
+.bump{animation:bump .42s var(--ease)}
 
 /* ── stats ─────────────────────────────────────────────────────────── */
 .stats{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:10px;margin:18px 0}
@@ -287,6 +342,7 @@ label{display:block;font-size:12px;letter-spacing:.03em;text-transform:uppercase
 
 <div class="aurora"><i></i><i></i><i></i></div>
 <div class="grain"></div>
+<div id="prog"></div>
 <svg width="0" height="0" style="position:absolute">
   <defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="#5865f2"/><stop offset="1" stop-color="#4ade80"/>
@@ -333,9 +389,20 @@ label{display:block;font-size:12px;letter-spacing:.03em;text-transform:uppercase
   <!-- ══ app ══ -->
   <main id="app" class="hide">
     <div class="hero">
-      <div class="eyebrow">console</div>
-      <h1 id="greet">—</h1>
+      <div class="eyebrow">dashboard</div>
+      <h1>Your console</h1>
       <p class="sub" id="plansub">—</p>
+      <div class="mix">
+        <div class="mixbar">
+          <i data-mix="done"></i><i data-mix="live"></i><i data-mix="ready"></i><i data-mix="open"></i>
+        </div>
+        <div class="mixleg">
+          <span><b class="d-done"></b>done <em data-n="done">0</em></span>
+          <span><b class="d-live"></b>running <em data-n="live">0</em></span>
+          <span><b class="d-ready"></b>ready <em data-n="ready">0</em></span>
+          <span><b class="d-open"></b>waiting <em data-n="open">0</em></span>
+        </div>
+      </div>
       <div class="row" style="margin-top:16px">
         <button class="btn" id="openAdd">＋ Add account</button>
         <button class="btn sec" id="openPay">Upgrade</button>
@@ -496,6 +563,7 @@ function countUp(el, to, opts = {}) {
   const from = Number(String(el.dataset.v || "0")) || 0;
   el.dataset.v = to;
   if (reduce || from === to) { el.textContent = fmt(to, opts); return; }
+  el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
   const t0 = performance.now(), dur = opts.dur || 620;
   const step = t => {
     const p = Math.min(1, (t - t0) / dur);
@@ -520,6 +588,12 @@ document.addEventListener("pointermove", e => {
 /* ═══ topbar shadow ═══ */
 addEventListener("scroll", () => {
   $("top").classList.toggle("stuck", scrollY > 8);
+  const max = document.documentElement.scrollHeight - innerHeight;
+  $("prog").style.transform = "scaleX(" + (max > 0 ? Math.min(1, scrollY / max) : 0) + ")";
+}, {passive: true});
+addEventListener("resize", () => {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  $("prog").style.transform = "scaleX(" + (max > 0 ? Math.min(1, scrollY / max) : 0) + ")";
 }, {passive: true});
 
 /* ═══ sheets ═══ */
@@ -554,7 +628,7 @@ function showLogin() {
 function showApp() {
   $("login").classList.add("hide");
   $("app").classList.remove("hide");
-  $("who").textContent = ME.name;
+  $("who").textContent = cap(ME.plan || "free");
   $("who").classList.remove("hide");
   $("logout").classList.remove("hide");
 }
@@ -569,7 +643,7 @@ $("signin").onclick = async () => {
     ME = await api("/api/me");
     showApp();
     connect();
-    toast("Signed in", "Welcome back, " + ME.name + ".", "ok", 3800);
+    toast("Signed in", "You're in — the farmer is already running.", "ok", 3800);
   } catch (e) {
     $("loginerr").textContent = (e instanceof TypeError)
       ? `Can't reach the farmer at ${API_BASE || location.origin}. ` +
@@ -634,12 +708,15 @@ function applyState(s) {
 function renderHero(s) {
   const p = s.plan || {};
   const unlim = ACCOUNTS.some(a => a.access?.unlimited);
-  $("greet").textContent = "Hey, " + (s.name || "there") + ".";
   $("plansub").innerHTML =
     `<b style="color:var(--txt)">${esc(cap(p.name || "free"))}</b> plan · ` +
     `${unlim ? "unlimited seats" : p.accounts + " seat(s)"} · ` +
     `${p.quota || 3} quests/day across your seats` +
     (p.price_usd ? ` · $${p.price_usd}` : " · free forever");
+  const who = $("who");
+  who.textContent = unlim ? "admin" : cap(p.name || "free");
+  who.className = "pill " + (unlim || p.name !== "free" ? "ok" : "blue");
+  who.classList.remove("hide");
 }
 const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 
@@ -658,6 +735,20 @@ function renderStats() {
   ring.style.strokeDashoffset = String(1 - used);
   resetAt = t.next_reset ? Date.now() + t.next_reset * 1000 : 0;
   tickReset();
+  renderMix(t);
+}
+function renderMix(t) {
+  const parts = {
+    done: t.quests_done || 0, live: t.quests_live || 0,
+    ready: t.claimable || 0, open: t.quests_open || 0,
+  };
+  const sum = Object.values(parts).reduce((a, b) => a + b, 0) || 1;
+  document.querySelectorAll("[data-mix]").forEach(i => {
+    i.style.width = (parts[i.dataset.mix] / sum * 100).toFixed(2) + "%";
+  });
+  document.querySelectorAll("[data-n]").forEach(el => {
+    el.textContent = parts[el.dataset.n];
+  });
 }
 function tickReset() {
   if (!resetAt) { return; }
@@ -710,11 +801,22 @@ function makeCard(a) {
   root.className = "card acc";
   root.innerHTML = `
     <div class="acc-top">
-      <h2></h2><span class="pill" data-status></span>
+      <span class="ava" data-ava></span>
+      <div style="min-width:0">
+        <h2></h2>
+        <p class="sm dim2" data-sub style="margin-top:2px"></p>
+      </div>
       <span class="sp" style="flex:1"></span>
-      <span class="pill blue" data-orbs>…</span>
+      <span class="miniring" data-ring title="quests done">
+        <svg viewBox="0 0 40 40"><circle class="bg" cx="20" cy="20" r="16"/>
+          <circle class="fg" cx="20" cy="20" r="16" pathLength="1"
+                  transform="rotate(-90 20 20)" data-ringfg/></svg>
+      </span>
+      <span class="pill" data-status></span>
     </div>
-    <p class="sm dim2" data-sub style="margin-top:6px"></p>
+    <div class="row" style="margin-top:10px">
+      <span class="pill blue" data-orbs>… orbs</span>
+    </div>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" data-tab="quests" aria-selected="true">Quests</button>
       <button class="tab" role="tab" data-tab="badges" aria-selected="false">Badges</button>
@@ -752,6 +854,18 @@ function makeCard(a) {
 function updateCard(a, card) {
   const r = card.root;
   r.querySelector("h2").textContent = a.label;
+
+  const ava = r.querySelector("[data-ava]");
+  ava.textContent = initials(a.label);
+  const seed = a.discord_name || a.label || "x";
+  const h1 = hashHue(seed), h2 = (h1 + 48) % 360;
+  ava.style.background = `linear-gradient(140deg,hsl(${h1} 58% 44%),hsl(${h2} 66% 30%))`;
+  const st = a.status === "dead" ? "bad" : !a.enabled ? "warn"
+    : a.access?.active ? "run" : "warn";
+  ava.classList.toggle("run", st === "run");
+  r.classList.remove("is-run", "is-warn", "is-bad");
+  r.classList.add(st === "run" ? "is-run" : st === "warn" ? "is-warn" : "is-bad");
+
   const pill = r.querySelector("[data-status]");
   const dead = a.status === "dead";
   pill.className = "pill " + (dead ? "bad" : !a.enabled ? "warn" : a.access?.active ? "ok" : "warn");
@@ -760,9 +874,17 @@ function updateCard(a, card) {
     a.access?.unlimited ? "unlimited" :
     a.access?.active ? `${a.access.days_left}d left` : "access expired"}`;
 
+  const qs = a.quests || [];
+  const claimed = qs.filter(q => q.state === "claimed").length;
+  const ring = r.querySelector("[data-ring]");
+  ring.querySelector("[data-ringfg]").style.strokeDashoffset =
+    String(1 - (qs.length ? claimed / qs.length : 0));
+  ring.classList.toggle("idle", !qs.length);
+  ring.title = `${claimed}/${qs.length} quests done`;
+
   const sub = [];
   if (a.discord_name) sub.push("@" + a.discord_name);
-  sub.push((a.quests || []).length + " quests tracked");
+  sub.push(qs.length + " quests tracked");
   if (a.last_error) sub.push(a.last_error.slice(0, 90));
   r.querySelector("[data-sub]").textContent = sub.join(" · ");
 
@@ -778,6 +900,12 @@ function updateCard(a, card) {
   if (cached && Date.now() - cached.at < 90000) paintOrbs(r, cached);
   else fetchOrbs(a, r);
 }
+const initials = s => String(s || "?").trim().slice(0, 2).toUpperCase();
+const hashHue = s => {
+  let h = 7;
+  for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return h;
+};
 
 function paintOrbs(r, o) {
   const el = r.querySelector("[data-orbs]");
