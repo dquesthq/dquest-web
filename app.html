@@ -2,447 +2,1052 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b0d11">
-<title>dquest — your console</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08090d">
+<title>dquest — console</title>
 <link rel="icon" href="icon.png">
 <style>
-  :root{--bg:#0b0d11;--card:#14171f;--card2:#10131a;--line:#232733;--txt:#e8eaf0;
-        --dim:#9aa3b2;--blur:#5865f2;--blur2:#7a86ff;--ok:#57f287;--bad:#ed4245;
-        --warn:#fee75c;--radius:16px;--shadow:0 10px 30px rgba(0,0,0,.35)}
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#171c2b 0,var(--bg) 55%);
-       color:var(--txt);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  .wrap{max-width:820px;margin:0 auto;padding:18px 16px 40px}
-  header{display:flex;align-items:center;gap:10px;padding:6px 0 14px}
-  header img{width:32px;height:32px}
-  header .brand{font-weight:700;font-size:20px;letter-spacing:-.02em}
-  header .sp{flex:1}
-  .dim{color:var(--dim)} .small{font-size:13px} .tiny{font-size:12px}
-  .card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
-        border-radius:var(--radius);padding:18px;margin:14px 0;box-shadow:var(--shadow)}
-  h1{font-size:24px;margin:4px 0 6px;letter-spacing:-.02em}
-  h2{font-size:17px;margin:0 0 8px}
-  .pill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:13px;
-        background:#1e2331;border:1px solid var(--line);white-space:nowrap}
-  .pill.ok{color:var(--ok);border-color:#1e4d33} .pill.bad{color:var(--bad);border-color:#5b2b32}
-  .pill.warn{color:var(--warn);border-color:#5b4a1e}
-  button{background:var(--blur);color:#fff;border:0;border-radius:11px;padding:10px 15px;
-         font-size:15px;cursor:pointer;transition:transform .08s,background .15s}
-  button:hover{background:var(--blur2)} button:active{transform:scale(.98)}
-  button.sec{background:#1c2130;border:1px solid var(--line)}
-  button.sec:hover{background:#242b3f}
-  button.danger{background:#3a1d22;border:1px solid #5b2b32;color:#ffb9bd}
-  button:disabled{opacity:.45;cursor:default}
-  input,select{width:100%;background:#0c0f16;border:1px solid var(--line);color:var(--txt);
-               border-radius:11px;padding:12px;font-size:15px;margin:6px 0 12px}
-  input:focus,select:focus{outline:2px solid var(--blur);outline-offset:1px}
-  label{font-size:13px;color:var(--dim)}
-  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  .bar{height:8px;background:#232733;border-radius:99px;overflow:hidden;margin:4px 0 10px}
-  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--blur),var(--ok));
-         transition:width .6s ease}
-  .q{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
-  .q:first-of-type{border-top:0}
-  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
-  .err{color:var(--bad)} .oktxt{color:var(--ok)}
-  .hidden{display:none!important}
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
-  .stat{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
-        border-radius:var(--radius);padding:14px;text-align:center;box-shadow:var(--shadow)}
-  .stat .n{font-size:24px;font-weight:800;letter-spacing:-.02em}
-  .stat .l{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
-  @media(max-width:560px){.stats{grid-template-columns:1fr 1fr 1fr}.stat .n{font-size:19px}}
-  .badgechip{display:inline-block;background:#1e2331;border:1px solid var(--line);
-             border-radius:999px;padding:4px 11px;margin:2px;font-size:13px}
-  .badgechip.locked{opacity:.4}
-  .step{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
-  .step .dot{flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:#1e2331;
-             border:1px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700}
-  .skel{height:14px;border-radius:8px;background:linear-gradient(90deg,#1a1f2b,#262e42,#1a1f2b);
-        background-size:200% 100%;animation:sh 1.2s infinite;margin:8px 0}
-  @keyframes sh{to{background-position:-200% 0}}
-  #toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:50;
-          display:flex;flex-direction:column;gap:8px;width:min(92vw,480px)}
-  .toast{background:#1c2333;border:1px solid var(--line);border-left:4px solid var(--blur);
-         border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);font-size:14px;
-         animation:up .25s ease}
-  .toast.ok{border-left-color:var(--ok)} .toast.bad{border-left-color:var(--bad)}
-  @keyframes up{from{opacity:0;transform:translateY(8px)}}
-  .foot{color:var(--dim);font-size:12px;text-align:center;padding:24px 0 0}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+/* ── tokens ────────────────────────────────────────────────────────── */
+:root{
+  --bg:#08090d; --bg2:#0c0e14;
+  --card:rgba(20,23,31,.72); --card-solid:#14171f;
+  --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.12);
+  --txt:#eceef4; --dim:#98a1b2; --dim2:#6d7686;
+  --acc:#5865f2; --acc2:#8b93ff; --ok:#4ade80; --bad:#f2555a;
+  --warn:#fbbf24; --vio:#a78bfa;
+  --r:18px; --r-sm:12px;
+  --shadow:0 24px 60px -20px rgba(0,0,0,.8);
+  --ease:cubic-bezier(.22,.8,.24,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{
+  margin:0;min-height:100vh;color:var(--txt);
+  font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg);overflow-x:hidden;
+}
+/* ── aurora ────────────────────────────────────────────────────────── */
+.aurora{position:fixed;inset:-20% -10%;z-index:-1;pointer-events:none;filter:blur(70px);opacity:.55}
+.aurora i{position:absolute;display:block;border-radius:50%;mix-blend-mode:screen}
+.aurora i:nth-child(1){width:52vmax;height:52vmax;left:-12vmax;top:-16vmax;
+  background:radial-gradient(circle,#2a2f7a 0,transparent 66%);animation:drift1 26s var(--ease) infinite alternate}
+.aurora i:nth-child(2){width:44vmax;height:44vmax;right:-14vmax;top:-6vmax;
+  background:radial-gradient(circle,#1f4b46 0,transparent 66%);animation:drift2 32s var(--ease) infinite alternate}
+.aurora i:nth-child(3){width:48vmax;height:48vmax;left:28%;bottom:-24vmax;
+  background:radial-gradient(circle,#3b2450 0,transparent 66%);animation:drift3 38s var(--ease) infinite alternate}
+@keyframes drift1{to{transform:translate3d(14vmax,10vmax,0) scale(1.15)}}
+@keyframes drift2{to{transform:translate3d(-12vmax,14vmax,0) scale(1.1)}}
+@keyframes drift3{to{transform:translate3d(10vmax,-12vmax,0) scale(1.2)}}
+.grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ── base ──────────────────────────────────────────────────────────── */
+.shell{max-width:900px;margin:0 auto;padding:0 16px 64px}
+h1,h2,h3{margin:0;letter-spacing:-.025em;line-height:1.25}
+h1{font-size:clamp(24px,5vw,30px);font-weight:800}
+h2{font-size:18px;font-weight:700}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.dim{color:var(--dim)}.dim2{color:var(--dim2)}
+.sm{font-size:13px}.xs{font-size:11.5px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.hide{display:none!important}
+
+/* ── topbar ────────────────────────────────────────────────────────── */
+.top{position:sticky;top:0;z-index:30;backdrop-filter:blur(18px) saturate(1.4);
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);
+  background:linear-gradient(180deg,rgba(8,9,13,.92),rgba(8,9,13,.55));
+  border-bottom:1px solid transparent;transition:border-color .3s,background .3s}
+.top.stuck{border-bottom-color:var(--line);background:rgba(8,9,13,.94)}
+.top .in{max-width:900px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#232848,#151827);border:1px solid var(--line-2);
+  box-shadow:0 6px 18px -6px rgba(88,101,242,.7);overflow:hidden}
+.logo img{width:100%;height:100%;object-fit:cover}
+.brand{font-weight:800;font-size:18px;letter-spacing:-.03em}
+.sp{flex:1}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim);
+  padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.live b{width:6px;height:6px;border-radius:50%;background:var(--dim2);transition:background .3s}
+.live.on b{background:var(--ok);box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:pulse 2.4s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 7px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+
+/* ── buttons ───────────────────────────────────────────────────────── */
+button{font:inherit;cursor:pointer;border:0;position:relative;overflow:hidden;
+  transition:transform .12s var(--ease),background .2s,border-color .2s,opacity .2s}
+button:active{transform:scale(.97)}
+.btn{background:var(--acc);color:#fff;padding:10px 16px;border-radius:11px;font-weight:600;
+  font-size:14.5px;box-shadow:0 8px 20px -10px rgba(88,101,242,.9)}
+.btn:hover{background:#6a76ff}
+.btn.sec{background:rgba(255,255,255,.05);border:1px solid var(--line-2);color:var(--txt);
+  box-shadow:none;font-weight:500}
+.btn.sec:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.2)}
+.btn.ghost{background:transparent;color:var(--dim);padding:8px 10px;border-radius:9px}
+.btn.ghost:hover{color:var(--txt);background:rgba(255,255,255,.06)}
+.btn.danger{background:rgba(242,85,90,.12);border:1px solid rgba(242,85,90,.3);color:#ff9ba0;
+  box-shadow:none;font-weight:500}
+.btn.danger:hover{background:rgba(242,85,90,.2)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:9px}
+.ripple{position:absolute;border-radius:50%;transform:scale(0);background:rgba(255,255,255,.35);
+  animation:rip .55s var(--ease) forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(2.6);opacity:0}}
+
+/* ── inputs ────────────────────────────────────────────────────────── */
+input,select{width:100%;font:inherit;font-size:15px;color:var(--txt);background:rgba(255,255,255,.04);
+  border:1px solid var(--line-2);border-radius:11px;padding:12px 14px;
+  transition:border-color .2s,background .2s,box-shadow .2s;appearance:none}
+input::placeholder{color:var(--dim2)}
+input:focus,select:focus{outline:none;border-color:var(--acc);background:rgba(88,101,242,.07);
+  box-shadow:0 0 0 4px rgba(88,101,242,.14)}
+label{display:block;font-size:12px;letter-spacing:.03em;text-transform:uppercase;
+  color:var(--dim2);margin:0 0 7px;font-weight:600}
+
+/* ── cards ─────────────────────────────────────────────────────────── */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:20px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(340px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.055),transparent 70%);
+  opacity:0;transition:opacity .35s}
+.card:hover::before{opacity:1}
+.card::after{content:"";position:absolute;inset:0 0 auto;height:1px;border-radius:inherit;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.14),transparent);pointer-events:none}
+.stack>*+*{margin-top:14px}
+
+/* ── login ─────────────────────────────────────────────────────────── */
+#login{max-width:460px;margin:9vh auto 0;animation:rise .55s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+.field{margin-top:16px}
+.steps{display:grid;gap:12px;margin:20px 0 4px}
+.step{display:flex;gap:12px;align-items:flex-start;animation:rise .5s var(--ease) both}
+.step:nth-child(2){animation-delay:.08s}.step:nth-child(3){animation-delay:.16s}
+.step .n{flex:0 0 26px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+  font-size:12px;font-weight:700;color:var(--acc2);background:rgba(88,101,242,.14);
+  border:1px solid rgba(88,101,242,.3)}
+
+/* ── hero ──────────────────────────────────────────────────────────── */
+.hero{padding:26px 0 18px;animation:rise .6s var(--ease) both}
+.hero .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc2);
+  font-weight:700;margin-bottom:8px}
+.hero .sub{color:var(--dim);font-size:14.5px;margin-top:8px;max-width:46ch}
+
+/* ── stats ─────────────────────────────────────────────────────────── */
+.stats{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:10px;margin:18px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px 16px;
+  box-shadow:var(--shadow);position:relative;overflow:hidden;animation:rise .55s var(--ease) both}
+.stat:nth-child(2){animation-delay:.06s}.stat:nth-child(3){animation-delay:.12s}
+.stat .l{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim2);font-weight:700}
+.stat .n{font-size:clamp(22px,5.4vw,27px);font-weight:800;letter-spacing:-.03em;margin-top:5px;
+  font-variant-numeric:tabular-nums}
+.stat .s{font-size:11.5px;color:var(--dim);margin-top:2px}
+.ring{position:absolute;right:-14px;bottom:-14px;width:86px;height:86px;opacity:.9}
+.ring circle{fill:none;stroke-width:7;stroke-linecap:round}
+.ring .bg{stroke:rgba(255,255,255,.07)}
+.ring .fg{stroke:url(#grad);stroke-dasharray:1;stroke-dashoffset:1;
+  transition:stroke-dashoffset 1s var(--ease)}
+@media(max-width:600px){
+  .stats{grid-template-columns:1fr 1fr}
+  .stat:first-child{grid-column:1/-1}
+  .stat .n{font-size:24px}
+}
+
+/* ── account card ──────────────────────────────────────────────────── */
+.acc{margin:14px 0;animation:rise .5s var(--ease) both}
+.acc-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.acc-top h2{font-size:17px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;
+  padding:4px 10px;border-radius:99px;border:1px solid var(--line-2);
+  background:rgba(255,255,255,.04);color:var(--dim);white-space:nowrap}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.ok{color:#7ef2a8;border-color:rgba(74,222,128,.28);background:rgba(74,222,128,.09)}
+.pill.bad{color:#ff9ba0;border-color:rgba(242,85,90,.3);background:rgba(242,85,90,.1)}
+.pill.warn{color:#ffd166;border-color:rgba(251,191,36,.28);background:rgba(251,191,36,.09)}
+.pill.blue{color:#a9b0ff;border-color:rgba(88,101,242,.34);background:rgba(88,101,242,.12)}
+
+/* tabs */
+.tabs{display:flex;gap:2px;margin:16px 0 4px;border-bottom:1px solid var(--line);
+  overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{background:transparent;color:var(--dim);padding:9px 14px;font-size:13.5px;font-weight:600;
+  border-radius:9px 9px 0 0;white-space:nowrap;border-bottom:2px solid transparent;
+  margin-bottom:-1px;transition:color .2s,border-color .2s,background .2s}
+.tab:hover{color:var(--txt);background:rgba(255,255,255,.04)}
+.tab[aria-selected="true"]{color:#fff;border-bottom-color:var(--acc)}
+.panel{padding-top:12px;animation:fade .3s var(--ease)}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+
+/* quests */
+.qtool{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.qtool input{padding:8px 12px;font-size:13.5px;border-radius:9px}
+.qrow{padding:11px 0;border-top:1px solid var(--line);animation:fade .35s var(--ease) both}
+.qrow:first-child{border-top:0}
+.qhead{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.qname{font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px}
+.qmeta{font-size:11.5px;color:var(--dim2);margin-top:2px}
+.qorbs{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:6px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;width:0;border-radius:99px;
+  background:linear-gradient(90deg,var(--acc),var(--acc2));
+  transition:width .9s var(--ease)}
+.bar.ready>i{background:linear-gradient(90deg,#3ecf72,#a7f3c0)}
+.bar.done>i{background:linear-gradient(90deg,#3f4a63,#5c6b8a)}
+.dot{width:7px;height:7px;border-radius:50%;flex:0 0 7px}
+.dot.live{background:var(--ok);box-shadow:0 0 8px rgba(74,222,128,.8);animation:pulse 2s infinite}
+.dot.ready{background:var(--warn);box-shadow:0 0 8px rgba(251,191,36,.7)}
+.dot.done{background:var(--dim2)}
+.dot.open{background:rgba(255,255,255,.25)}
+
+/* badges */
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.chip{font-size:12.5px;padding:6px 11px;border-radius:99px;background:rgba(255,255,255,.05);
+  border:1px solid var(--line-2);transition:transform .15s var(--ease),opacity .2s}
+.chip:hover{transform:translateY(-1px)}
+.chip.off{opacity:.35;text-decoration:line-through}
+
+/* events */
+.tl{position:relative;padding-left:18px;margin-top:8px}
+.tl::before{content:"";position:absolute;left:4px;top:6px;bottom:6px;width:1px;background:var(--line-2)}
+.ev{position:relative;padding:7px 0;font-size:13px;color:var(--dim);animation:fade .3s both}
+.ev::before{content:"";position:absolute;left:-17px;top:13px;width:7px;height:7px;border-radius:50%;
+  background:var(--acc2);box-shadow:0 0 0 3px rgba(88,101,242,.15)}
+.ev time{color:var(--dim2);font-size:11px;margin-right:8px;font-variant-numeric:tabular-nums}
+
+/* ── empty / skeleton ──────────────────────────────────────────────── */
+.empty{text-align:center;padding:34px 16px;color:var(--dim)}
+.empty .ic{font-size:30px;margin-bottom:10px;opacity:.75}
+.skel{height:13px;border-radius:7px;margin:9px 0;
+  background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.13),rgba(255,255,255,.05));
+  background-size:220% 100%;animation:sh 1.4s linear infinite}
+@keyframes sh{to{background-position:-220% 0}}
+
+/* ── sheet / modal ─────────────────────────────────────────────────── */
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(4,5,9,.66);backdrop-filter:blur(6px);
+  opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;z-index:61;left:0;right:0;bottom:0;max-height:88vh;overflow-y:auto;
+  background:linear-gradient(180deg,#171b26,#0f121a);border:1px solid var(--line-2);
+  border-radius:22px 22px 0 0;padding:22px 20px calc(26px + env(safe-area-inset-bottom));
+  transform:translateY(102%);transition:transform .42s var(--ease);
+  visibility:hidden;pointer-events:none;
+  box-shadow:0 -30px 80px -20px rgba(0,0,0,.9)}
+.sheet.on{transform:translateY(0);visibility:visible;pointer-events:auto}
+.grab{width:38px;height:4px;border-radius:99px;background:rgba(255,255,255,.18);
+  margin:-8px auto 16px}
+@media(min-width:700px){
+  .sheet{left:50%;right:auto;bottom:auto;top:50%;width:min(520px,92vw);
+    transform:translate(-50%,-46%) scale(.97);opacity:0;border-radius:20px;
+    transition:transform .34s var(--ease),opacity .24s,visibility .34s}
+  .sheet.on{transform:translate(-50%,-50%) scale(1);opacity:1}
+  .grab{display:none}
+}
+.sheet h2{margin-bottom:4px}
+
+/* ── toasts ────────────────────────────────────────────────────────── */
+#toasts{position:fixed;z-index:70;left:50%;transform:translateX(-50%);bottom:18px;
+  display:flex;flex-direction:column;gap:9px;width:min(94vw,460px)}
+.toast{position:relative;overflow:hidden;display:flex;gap:10px;align-items:flex-start;
+  background:#1a1f2b;border:1px solid var(--line-2);border-radius:14px;padding:13px 15px;
+  font-size:13.5px;box-shadow:0 18px 44px -14px rgba(0,0,0,.9);
+  animation:tin .34s var(--ease) both}
+.toast.out{animation:tout .28s var(--ease) forwards}
+@keyframes tin{from{opacity:0;transform:translateY(14px) scale(.97)}}
+@keyframes tout{to{opacity:0;transform:translateY(8px) scale(.98)}}
+.toast .tt{flex:1}
+.toast .tl2{font-weight:700;margin-bottom:1px;font-size:13.5px}
+.toast .tm{color:var(--dim);font-size:12.5px;line-height:1.45;word-break:break-word}
+.toast .x{background:transparent;color:var(--dim2);padding:0 2px;font-size:15px;line-height:1}
+.toast .prog{position:absolute;left:0;bottom:0;height:2px;width:100%;transform-origin:left;
+  animation:tprog linear forwards}
+@keyframes tprog{to{transform:scaleX(0)}}
+.toast.ok{border-color:rgba(74,222,128,.3)}.toast.ok .prog{background:var(--ok)}
+.toast.bad{border-color:rgba(242,85,90,.32)}.toast.bad .prog{background:var(--bad)}
+.toast.info .prog{background:var(--acc)}
+
+/* ── misc ──────────────────────────────────────────────────────────── */
+.divider{height:1px;background:var(--line);margin:18px 0}
+.foot{text-align:center;color:var(--dim2);font-size:11.5px;padding:34px 0 0;line-height:1.7}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;
+  border-top:1px solid var(--line)}
+.kv:first-child{border-top:0}
+.kv b{font-variant-numeric:tabular-nums}
+.codebox{background:rgba(88,101,242,.1);border:1px dashed rgba(88,101,242,.4);
+  border-radius:11px;padding:12px;text-align:center;font-size:19px;font-weight:800;
+  letter-spacing:.16em;margin:10px 0;cursor:pointer;transition:background .2s}
+.codebox:hover{background:rgba(88,101,242,.18)}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;
+    transition-duration:.001s!important}
+  .aurora{opacity:.35}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
 
-<header>
-  <img src="icon.png" alt="">
+<div class="aurora"><i></i><i></i><i></i></div>
+<div class="grain"></div>
+<svg width="0" height="0" style="position:absolute">
+  <defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#5865f2"/><stop offset="1" stop-color="#4ade80"/>
+  </linearGradient></defs>
+</svg>
+
+<div class="top" id="top"><div class="in">
+  <span class="logo"><img src="icon.png" alt="" onerror="this.remove()"></span>
   <span class="brand">dquest</span>
   <span class="sp"></span>
-  <span id="who" class="pill hidden"></span>
-  <button id="logout" class="sec hidden">Log out</button>
-</header>
+  <span class="live" id="live"><b></b><span>connecting</span></span>
+  <span class="pill blue hide" id="who"></span>
+  <button class="btn ghost hide" id="logout" title="Log out">⎋</button>
+</div></div>
 
-<!-- ═══ login ═══ -->
-<section id="login" class="card">
-  <h1>Your console</h1>
-  <p class="dim">Everything runs from here now: quests, badges, orbs and payments.
-     The farmer works on our side; this page is where you drive it.</p>
-  <div class="step"><span class="dot">1</span><div><b>Open the Discord server</b><br>
-    <span class="dim small">Press <b>🌐 Web</b> on the main panel.</span></div></div>
-  <div class="step"><span class="dot">2</span><div><b>Paste the 6-letter code</b><br>
-    <span class="dim small">Works once, expires in 10 minutes. Your key never leaves this device. Owners can paste their fk_ key directly.</span></div></div>
-  <label>Sign-in code</label>
-  <input id="code" placeholder="ABC-DEF" autocomplete="off" inputmode="text">
-  <div class="row"><button id="signin">Sign in</button>
-    <span id="loginerr" class="err small"></span></div>
+<div class="shell">
+
+  <!-- ══ login ══ -->
+  <section id="login" class="card hide">
+    <div class="eyebrow dim2" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700">dquest</div>
+    <h1 style="margin-top:6px">Your console</h1>
+    <p class="dim sm" style="margin-top:8px">Quests, badges, orbs and payments in one place.
+      The farmer runs on our side — this page is where you drive it.</p>
+
+    <div class="steps">
+      <div class="step"><span class="n">1</span><div>
+        <b class="sm">Open the Discord server</b>
+        <div class="dim sm">Press <b>🌐 Web</b> on the main panel.</div></div></div>
+      <div class="step"><span class="n">2</span><div>
+        <b class="sm">Paste the 6-letter code</b>
+        <div class="dim sm">Single use, expires in 10 minutes.</div></div></div>
+    </div>
+
+    <div class="field">
+      <label for="code">Sign-in code</label>
+      <input id="code" placeholder="ABC-DEF" autocomplete="off" autocapitalize="characters"
+             spellcheck="false" inputmode="text">
+    </div>
+    <button class="btn" id="signin" style="width:100%;margin-top:12px">Sign in</button>
+    <p id="loginerr" class="sm" style="color:var(--bad);margin-top:10px;min-height:18px"></p>
+    <p class="xs dim2" style="margin-top:4px">Owners can paste their <span class="mono">fk_</span> key directly.</p>
+  </section>
+
+  <!-- ══ app ══ -->
+  <main id="app" class="hide">
+    <div class="hero">
+      <div class="eyebrow">console</div>
+      <h1 id="greet">—</h1>
+      <p class="sub" id="plansub">—</p>
+      <div class="row" style="margin-top:16px">
+        <button class="btn" id="openAdd">＋ Add account</button>
+        <button class="btn sec" id="openPay">Upgrade</button>
+        <button class="btn sec" id="openRedeem">Redeem code</button>
+        <button class="btn ghost" id="refresh" title="Refresh">↻</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="l">accounts</div>
+        <div class="n" id="s-acc">0</div>
+        <div class="s" id="s-acc-sub">—</div>
+        <svg class="ring" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="40"/>
+          <circle class="fg" id="ring" cx="50" cy="50" r="40"
+                  transform="rotate(-90 50 50)" pathLength="1"/></svg>
+      </div>
+      <div class="stat">
+        <div class="l">orbs pending</div>
+        <div class="n" id="s-orbs">0</div>
+        <div class="s" id="s-orbs-sub">in progress + claimable</div>
+      </div>
+      <div class="stat">
+        <div class="l">ready to claim</div>
+        <div class="n" id="s-ready">0</div>
+        <div class="s" id="s-ready-sub">next reset —</div>
+      </div>
+    </div>
+
+    <section id="accounts"></section>
+  </main>
+
+  <p class="foot">
+    dquest — quests run on our side, rewards land on your account.<br>
+    USDT on BEP20 only. We never ask for your password or 2FA.
+  </p>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- ══ sheet: add account ══ -->
+<section class="sheet" id="sheetAdd">
+  <div class="grab"></div>
+  <h2>Add an account</h2>
+  <p class="dim sm" style="margin-top:4px">Paste the Discord <b>user token</b>. It's encrypted on
+    the server and never shown again — not even to you.</p>
+  <div class="field"><label for="nlabel">Label</label>
+    <input id="nlabel" placeholder="main" maxlength="40" autocomplete="off"></div>
+  <div class="field"><label for="ntoken">Discord token</label>
+    <input id="ntoken" placeholder="paste the whole token…" autocomplete="off" spellcheck="false"></div>
+  <p id="adderr" class="sm" style="color:var(--bad);margin-top:8px;min-height:16px"></p>
+  <div class="row" style="margin-top:6px">
+    <button class="btn" id="addacc">Add account</button>
+    <button class="btn sec" data-close>Cancel</button>
+  </div>
 </section>
 
-<!-- ═══ app ═══ -->
-<main id="app" class="hidden">
-
-  <div class="stats">
-    <div class="stat"><div class="n" id="st-plan">—</div><div class="l">plan</div></div>
-    <div class="stat"><div class="n" id="st-orbs">…</div><div class="l">orbs balance</div></div>
-    <div class="stat"><div class="n" id="st-ready">…</div><div class="l">ready to claim</div></div>
-  </div>
-
-  <section class="card">
-    <div class="row">
-      <h2 style="margin:0" id="planname">—</h2>
-      <span id="planpill" class="pill">—</span>
-      <span class="sp" style="flex:1"></span>
-      <button class="sec" id="refresh">↻ Refresh</button>
-    </div>
-    <p id="quota" class="dim small" style="margin:8px 0 0">—</p>
-    <div class="row" style="margin-top:12px">
-      <button id="showpay">💳 Upgrade</button>
-      <button class="sec" id="showredeem">🎟️ Redeem code</button>
-    </div>
-  </section>
-
-  <section id="accounts">
-    <div class="skel"></div><div class="skel"></div><div class="skel"></div>
-  </section>
-
-  <section class="card">
-    <h2>Add an account</h2>
-    <p class="dim small">Paste a Discord <b>user token</b>. Encrypted on the server,
-       never shown again. The farmer starts on the next cycle.</p>
-    <label>Label</label><input id="nlabel" placeholder="main" maxlength="40">
-    <label>Discord token</label><input id="ntoken" placeholder="paste the whole token…" autocomplete="off">
-    <div class="row"><button id="addacc">Add account</button></div>
-    <p id="adderr" class="err small"></p>
-  </section>
-
-  <section id="paybox" class="card hidden">
-    <h2>Upgrade</h2>
-    <label>Plan</label>
+<!-- ══ sheet: upgrade ══ -->
+<section class="sheet" id="sheetPay">
+  <div class="grab"></div>
+  <h2>Upgrade</h2>
+  <p class="dim sm" style="margin-top:4px">More seats, same farmer, same pacing rules.</p>
+  <div class="field"><label for="payplan">Plan</label>
     <select id="payplan">
-      <option value="plus">Plus — 3 accounts, up to 9 quests/day — $5</option>
-      <option value="max">Max — 10 accounts, up to 30 quests/day — $15</option>
-    </select>
-    <label>Pay with</label>
-    <select id="paymethod"></select>
-    <div class="row"><button id="paygo">Get my code</button></div>
-    <div id="payresult" style="margin-top:12px"></div>
-  </section>
+      <option value="plus">Plus — 3 accounts · up to 9 quests/day · $5</option>
+      <option value="max">Max — 10 accounts · up to 30 quests/day · $15</option>
+    </select></div>
+  <div class="field"><label for="paymethod">Pay with</label>
+    <select id="paymethod"><option value="manual">Manual (ticket)</option></select></div>
+  <div class="row"><button class="btn" id="paygo">Get my code</button>
+    <button class="btn sec" data-close>Cancel</button></div>
+  <div id="payresult" style="margin-top:14px"></div>
+</section>
 
-  <section id="redeembox" class="card hidden">
-    <h2>Redeem a code</h2>
-    <label>Code</label>
-    <input id="rcode" placeholder="DQ-XXXX-XXXX" autocomplete="off">
-    <div class="row"><button id="redeemgo">Redeem</button></div>
-    <p id="redeemmsg" class="small"></p>
-  </section>
-
-  <section id="badgebox" class="card hidden">
-    <h2 id="badgetitle">Badges</h2>
-    <div id="badgebody"></div>
-  </section>
-
-</main>
-
-<p class="foot">dquest — quests run on our side, rewards land on your account.<br>
-USDT on BEP20 only. Never send your password or 2FA.</p>
-</div>
+<!-- ══ sheet: redeem ══ -->
+<section class="sheet" id="sheetRedeem">
+  <div class="grab"></div>
+  <h2>Redeem a code</h2>
+  <p class="dim sm" style="margin-top:4px">The code you got after paying.</p>
+  <div class="field"><label for="rcode">Code</label>
+    <input id="rcode" placeholder="DQ-XXXX-XXXX" autocomplete="off" autocapitalize="characters"></div>
+  <div class="row"><button class="btn" id="redeemgo">Redeem</button>
+    <button class="btn sec" data-close>Cancel</button></div>
+  <p id="redeemmsg" class="sm" style="margin-top:10px;min-height:18px"></p>
+</section>
 
 <div id="toasts"></div>
 
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-let KEY = localStorage.getItem("dq_key") || "";
-let ME = null, pollTimer = null;
+const esc = s => String(s ?? "").replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-async function api(path, opts={}) {
+let KEY = localStorage.getItem("dq_key") || "";
+let ME = null, TOTALS = null, ACCOUNTS = [], STREAM = null;
+let cards = new Map();          // aid -> {sig, root, tab}
+const orbCache = new Map();     // aid -> {at, balance, total}
+let resetAt = 0;
+
+/* ═══ http ═══ */
+async function api(path, opts = {}) {
   const r = await fetch(path, {
     method: opts.method || "GET",
-    headers: {"Content-Type":"application/json", ...(KEY ? {"X-API-Key": KEY} : {})},
+    headers: {"Content-Type": "application/json", ...(KEY ? {"X-API-Key": KEY} : {})},
     body: opts.body ? JSON.stringify(opts.body) : undefined
   });
   let data = {};
-  try { data = await r.json(); } catch(e) {}
+  try { data = await r.json(); } catch (e) {}
   if (!r.ok) throw new Error(data.detail || ("HTTP " + r.status));
   return data;
 }
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
-  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-function toast(msg, kind=""){
-  const t = document.createElement("div");
-  t.className = "toast " + kind; t.innerHTML = msg;
-  $("toasts").appendChild(t);
-  setTimeout(() => t.remove(), 5200);
+/* ═══ toasts ═══ */
+function toast(title, msg = "", kind = "info", ms = 5200) {
+  const el = document.createElement("div");
+  el.className = "toast " + kind;
+  el.innerHTML = `<div class="tt"><div class="tl2">${esc(title)}</div>` +
+    (msg ? `<div class="tm">${esc(msg)}</div>` : "") + `</div>` +
+    `<button class="x" aria-label="close">✕</button>` +
+    `<div class="prog" style="animation-duration:${ms}ms"></div>`;
+  el.querySelector(".x").onclick = () => close();
+  $("toasts").appendChild(el);
+  const close = () => {
+    if (!el.isConnected) return;
+    el.classList.add("out");
+    setTimeout(() => el.remove(), 280);
+  };
+  setTimeout(close, ms);
+  return el;
 }
 
-/* ── login ─────────────────────────────────────────────────────────────── */
-async function boot() {
-  if (!KEY) { showLogin(); return; }
-  try { ME = await api("/api/me"); }
-  catch(e) { localStorage.removeItem("dq_key"); KEY=""; showLogin(); return; }
-  showApp();
+/* ═══ ripple + count-up ═══ */
+document.addEventListener("pointerdown", e => {
+  const b = e.target.closest("button");
+  if (!b || reduce) return;
+  const r = b.getBoundingClientRect();
+  const s = Math.max(r.width, r.height);
+  const i = document.createElement("span");
+  i.className = "ripple";
+  i.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s/2}px;` +
+                    `top:${e.clientY - r.top - s/2}px`;
+  b.appendChild(i);
+  setTimeout(() => i.remove(), 600);
+}, {passive: true});
+
+function countUp(el, to, opts = {}) {
+  const from = Number(String(el.dataset.v || "0")) || 0;
+  el.dataset.v = to;
+  if (reduce || from === to) { el.textContent = fmt(to, opts); return; }
+  const t0 = performance.now(), dur = opts.dur || 620;
+  const step = t => {
+    const p = Math.min(1, (t - t0) / dur);
+    const e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(from + (to - from) * e, opts);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
-function showLogin(){ $("login").classList.remove("hidden"); $("app").classList.add("hidden"); }
-function showApp(){
-  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
-  $("who").textContent = ME.name; $("who").classList.remove("hidden");
-  $("logout").classList.remove("hidden");
-  renderMe(); loadAccounts(); loadMethods();
-  clearInterval(pollTimer);
-  pollTimer = setInterval(() => { if (!document.hidden) loadAccounts(true); }, 45000);
+const fmt = (n, o = {}) => o.dec ? (Math.round(n * 10) / 10).toFixed(1)
+  : Math.round(n).toLocaleString();
+
+/* ═══ spotlight on cards ═══ */
+document.addEventListener("pointermove", e => {
+  const c = e.target.closest?.(".card");
+  if (!c) return;
+  const r = c.getBoundingClientRect();
+  c.style.setProperty("--mx", (e.clientX - r.left) + "px");
+  c.style.setProperty("--my", (e.clientY - r.top) + "px");
+}, {passive: true});
+
+/* ═══ topbar shadow ═══ */
+addEventListener("scroll", () => {
+  $("top").classList.toggle("stuck", scrollY > 8);
+}, {passive: true});
+
+/* ═══ sheets ═══ */
+const sheets = ["sheetAdd", "sheetPay", "sheetRedeem"];
+function openSheet(id) {
+  closeSheets();
+  $("scrim").classList.add("on");
+  $(id).classList.add("on");
+  document.body.style.overflow = "hidden";
+}
+function closeSheets() {
+  $("scrim").classList.remove("on");
+  sheets.forEach(s => $(s).classList.remove("on"));
+  document.body.style.overflow = "";
+}
+$("scrim").onclick = closeSheets;
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = closeSheets);
+addEventListener("keydown", e => { if (e.key === "Escape") closeSheets(); });
+
+/* ═══ login ═══ */
+const urlKey = new URLSearchParams(location.search).get("key");
+if (urlKey) { KEY = urlKey; localStorage.setItem("dq_key", KEY);
+  history.replaceState({}, "", location.pathname); }
+
+function showLogin() {
+  $("login").classList.remove("hide");
+  $("app").classList.add("hide");
+  $("who").classList.add("hide");
+  $("logout").classList.add("hide");
+  setLive("signed out", false);
+}
+function showApp() {
+  $("login").classList.add("hide");
+  $("app").classList.remove("hide");
+  $("who").textContent = ME.name;
+  $("who").classList.remove("hide");
+  $("logout").classList.remove("hide");
 }
 $("signin").onclick = async () => {
+  const btn = $("signin");
   $("loginerr").textContent = "";
+  btn.disabled = true; btn.textContent = "Checking…";
   try {
-    const r = await api("/api/web-login", {method:"POST", body:{code:$("code").value.trim()}});
-    KEY = r.api_key; localStorage.setItem("dq_key", KEY);
-    ME = await api("/api/me"); showApp();
-    toast("✅ Signed in — welcome to the console.", "ok");
-  } catch(e){ $("loginerr").textContent = e.message; }
+    const r = await api("/api/web-login", {method: "POST", body: {code: $("code").value.trim()}});
+    KEY = r.api_key;
+    localStorage.setItem("dq_key", KEY);
+    ME = await api("/api/me");
+    showApp();
+    connect();
+    toast("Signed in", "Welcome back, " + ME.name + ".", "ok", 3800);
+  } catch (e) {
+    $("loginerr").textContent = e.message;
+    $("code").select?.();
+  }
+  btn.disabled = false; btn.textContent = "Sign in";
 };
 $("code").addEventListener("keydown", e => { if (e.key === "Enter") $("signin").click(); });
-$("logout").onclick = () => { localStorage.removeItem("dq_key"); KEY=""; location.reload(); };
-
-/* ── header / stats ────────────────────────────────────────────────────── */
-function renderMe(){
-  const p = ME.plan || "free";
-  $("st-plan").textContent = p;
-  $("planname").textContent = p[0].toUpperCase() + p.slice(1);
-  const unlim = ME.accounts.some(a => a.access && a.access.unlimited);
-  const pill = $("planpill");
-  pill.textContent = unlim ? "♾️ unlimited" : (p === "free" ? "free forever" : "active");
-  pill.className = "pill " + (unlim || p !== "free" ? "ok" : "");
-  $("quota").textContent = ME.limits + " account(s) allowed · " +
-    ME.accounts.filter(a => a.access && a.access.active).length + " running now";
-}
-$("refresh").onclick = async () => {
-  ME = await api("/api/me"); renderMe(); loadAccounts();
-  toast("↻ Refreshed.");
+$("logout").onclick = () => {
+  localStorage.removeItem("dq_key");
+  KEY = "";
+  if (STREAM) STREAM.close();
+  location.reload();
 };
 
-/* ── accounts ──────────────────────────────────────────────────────────── */
-function questRows(quests){
-  if (!quests || !quests.length)
-    return '<p class="dim small">No quest data yet — first cycle pending.</p>';
-  return quests.slice(0, 8).map(q => {
-    const need = Math.max(1, q.need || 1), done = q.done || 0;
-    const pct = Math.min(100, Math.round(done * 100 / need));
-    const st = q.state === "live" ? "🟢" : q.state === "claimable" ? "🟡" :
-               q.state === "claimed" ? "✅" : "⚪";
-    return `<div class="q"><span>${st} ${esc(q.name)}<br>
-              <span class="tiny dim">${esc(q.task || "")}${q.expires_in ? " · expires in " + Math.round(q.expires_in/3600) + "h" : ""}</span></span>
-              <span class="dim small">${pct}% · ${q.orbs||0} orbs</span></div>
-            <div class="bar"><i style="width:${pct}%"></i></div>`;
-  }).join("");
+/* ═══ live socket ═══ */
+function setLive(text, on) {
+  $("live").querySelector("span").textContent = text;
+  $("live").classList.toggle("on", !!on);
+}
+function connect() {
+  if (STREAM) STREAM.close();
+  if (!("EventSource" in window)) { pollLoop(); return; }
+  STREAM = new EventSource("/api/stream?key=" + encodeURIComponent(KEY));
+  let got = false;
+  STREAM.addEventListener("state", ev => {
+    got = true;
+    setLive("live", true);
+    applyState(JSON.parse(ev.data));
+  });
+  STREAM.onopen = () => setLive("live", true);
+  STREAM.onerror = () => {
+    setLive("reconnecting…", false);
+    if (!got) { STREAM.close(); pollLoop(); }
+  };
+}
+function pollLoop() {
+  const tick = async () => {
+    try {
+      applyState(await api("/api/summary"));
+      setLive("polling", true);
+    } catch (e) { setLive("offline", false); }
+  };
+  tick();
+  setInterval(tick, 12000);
 }
 
-async function loadAccounts(quiet){
-  let data;
-  try { data = await api("/api/accounts"); }
-  catch(e){ if (!quiet) toast("✗ " + esc(e.message), "bad"); return; }
-  const box = $("accounts"); box.innerHTML = "";
-  let orbsTotal = 0, ready = 0;
-  for (const a of data.accounts) {
-    orbsTotal += (a.quests || []).reduce((t, q) => t + (q.orbs || 0), 0);
-    ready += (a.quests || []).filter(q => q.state === "claimable").length;
-  }
-  $("st-orbs").textContent = orbsTotal.toLocaleString();
-  $("st-ready").textContent = ready;
-  if (!data.accounts.length) {
-    box.innerHTML = '<section class="card"><p class="dim">No accounts yet — add one below and the farmer starts on the next cycle.</p></section>';
+/* ═══ render ═══ */
+function applyState(s) {
+  if (s.error) { setLive("error", false); return; }
+  ACCOUNTS = s.accounts || [];
+  TOTALS = s.totals || {};
+  ME = ME || {};
+  ME.name = s.name || ME.name;
+  renderHero(s);
+  renderStats();
+  renderAccounts();
+}
+
+function renderHero(s) {
+  const p = s.plan || {};
+  const unlim = ACCOUNTS.some(a => a.access?.unlimited);
+  $("greet").textContent = "Hey, " + (s.name || "there") + ".";
+  $("plansub").innerHTML =
+    `<b style="color:var(--txt)">${esc(cap(p.name || "free"))}</b> plan · ` +
+    `${unlim ? "unlimited seats" : p.accounts + " seat(s)"} · ` +
+    `${p.quota ? p.quota + " quests/day per account" : "3 quests/day per account"}` +
+    (p.price_usd ? ` · $${p.price_usd}` : " · free forever");
+}
+const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+
+function renderStats() {
+  const t = TOTALS || {};
+  countUp($("s-acc"), t.accounts || 0);
+  $("s-acc-sub").textContent =
+    `${t.running || 0} running · ${t.paused || 0} paused` + (t.dead ? ` · ${t.dead} dead` : "");
+  countUp($("s-orbs"), t.orbs_pending || 0);
+  countUp($("s-ready"), t.claimable || 0);
+  $("s-ready-sub").textContent = t.claimable_orbs
+    ? `${t.claimable_orbs.toLocaleString()} orbs waiting` : "nothing waiting";
+  const lim = ME.limits || 1;
+  const used = Math.min(1, (t.accounts || 0) / Math.max(1, lim));
+  const ring = $("ring");
+  ring.style.strokeDashoffset = String(1 - used);
+  resetAt = t.next_reset ? Date.now() + t.next_reset * 1000 : 0;
+  tickReset();
+}
+function tickReset() {
+  if (!resetAt) { return; }
+  const left = Math.max(0, resetAt - Date.now());
+  const h = Math.floor(left / 3600000), m = Math.floor(left % 3600000 / 60000);
+  $("s-ready-sub").textContent = left
+    ? `next quest resets in ${h}h ${String(m).padStart(2, "0")}m`
+    : "resetting now…";
+}
+setInterval(tickReset, 30000);
+
+/* account card */
+const STATE_DOT = {live: "live", claimable: "ready", claimed: "done", open: "open"};
+const STATE_LABEL = {live: "running", claimable: "ready", claimed: "done", open: "waiting"};
+
+function renderAccounts() {
+  const box = $("accounts");
+  if (!ACCOUNTS.length) {
+    box.innerHTML = `<section class="card" style="text-align:center;padding:38px 20px">
+      <div style="font-size:27px;margin-bottom:10px;opacity:.7">🕳️</div>
+      <h2>No accounts yet</h2>
+      <p class="dim sm" style="margin-top:8px;max-width:34ch;margin-left:auto;margin-right:auto">
+        Add a Discord token and the farmer picks it up on the next cycle.</p>
+      <button class="btn" style="margin-top:16px" onclick="document.getElementById('openAdd').click()">
+        ＋ Add your first account</button></section>`;
+    cards.clear();
     return;
   }
-  for (const a of data.accounts) {
-    const acc = a.access || {};
-    const stateTxt = a.status === "dead" ? '<span class="pill bad">token rejected</span>' :
-      !a.enabled ? '<span class="pill warn">paused</span>' :
-      acc.active ? '<span class="pill ok">running</span>' : '<span class="pill warn">access expired</span>';
-    const claimable = (a.quests || []).filter(q => q.state === "claimable");
-    const el = document.createElement("section");
-    el.className = "card";
-    el.innerHTML = `
-      <div class="row"><h2 style="margin:0">${esc(a.label)}</h2>${stateTxt}
-        <span class="sp" style="flex:1"></span>
-        <span class="pill" data-orbs>… orbs</span></div>
-      ${claimable.length ? `<p class="small" style="color:var(--warn);margin:8px 0 0">🟡 ${claimable.length} ready to claim (${claimable.reduce((t,q)=>t+(q.orbs||0),0)} orbs) — tap in the Discord app</p>` : ""}
-      <div style="margin-top:8px">${questRows(a.quests)}</div>
-      <div class="row" style="margin-top:10px">
-        <button class="sec" data-act="badges">🏅 Badges</button>
-        <button class="sec" data-act="variety">🎮 Games played</button>
-        ${a.enabled
-          ? '<button class="sec" data-act="pause">Pause</button>'
-          : '<button data-act="resume">Resume</button>'}
-        <button class="danger" data-act="delete">Remove</button>
-      </div>
-      <p class="dim small" data-events style="margin:10px 0 0">…</p>`;
-    box.appendChild(el);
-    const q = s => el.querySelector(s);
-    q('[data-act="pause"]').onclick = () => act(a.id, "pause");
-    const rs = q('[data-act="resume"]'); if (rs) rs.onclick = () => act(a.id, "resume");
-    q('[data-act="delete"]').onclick = async () => {
-      if (!confirm("Remove " + a.label + "? The token is deleted with it.")) return;
-      await api("/api/accounts/" + a.id, {method:"DELETE"});
-      toast("Removed " + esc(a.label) + ".", "ok"); loadAccounts();
-    };
-    q('[data-act="badges"]').onclick = () => loadBadges(a);
-    q('[data-act="variety"]').onclick = () => claimVariety(a, el);
-    api("/api/accounts/" + a.id + "/orbs").then(r => {
-      const b = (r.balance || {}).balance, t = (r.total_redeemed || {}).total_redeemed;
-      q("[data-orbs]").textContent = (b ?? "—") + " orbs" + (t ? " · " + t + " redeemed" : "");
-    }).catch(() => { q("[data-orbs]").textContent = "orbs ?"; });
-    api("/api/accounts/" + a.id + "/events").then(r => {
-      const last = (r.events || []).slice(-2).map(e => esc(e.message)).join(" · ");
-      q("[data-events]").textContent = last || "no events yet";
-    }).catch(() => {});
-  }
+  const seen = new Set(ACCOUNTS.map(a => a.id));
+  for (const [id, c] of cards) if (!seen.has(id)) { c.root.remove(); cards.delete(id); }
+
+  ACCOUNTS.forEach((a, i) => {
+    let c = cards.get(a.id);
+    const sig = signature(a);
+    if (!c) { c = makeCard(a); cards.set(a.id, c); box.appendChild(c.root); }
+    if (c.sig !== sig) { updateCard(a, c); c.sig = sig; }
+    c.root.style.animationDelay = (i * 40) + "ms";
+  });
+  // keep DOM order stable with the array
+  ACCOUNTS.forEach(a => { const c = cards.get(a.id); if (c) box.appendChild(c.root); });
 }
-async function act(id, what){
-  try { await api("/api/accounts/" + id + "/" + what, {method:"POST", body:{}});
-        toast(what === "pause" ? "⏸️ Paused." : "▶️ Resumed.", "ok"); }
-  catch(e){ toast("✗ " + esc(e.message), "bad"); }
-  loadAccounts();
+function signature(a) {
+  const q = (a.quests || []).map(x => `${x.name}|${x.state}|${x.done}|${x.need}`).join(",");
+  return [a.label, a.status, a.enabled, a.access?.active, a.access?.days_left, a.balance,
+          a.discord_name, (a.quests || []).length, q].join("~");
 }
-$("addacc").onclick = async () => {
-  $("adderr").textContent = "";
-  if (!$("nlabel").value.trim() || !$("ntoken").value.trim()) {
-    $("adderr").textContent = "Label and token are both required."; return;
-  }
+
+function makeCard(a) {
+  const root = document.createElement("section");
+  root.className = "card acc";
+  root.innerHTML = `
+    <div class="acc-top">
+      <h2></h2><span class="pill" data-status></span>
+      <span class="sp" style="flex:1"></span>
+      <span class="pill blue" data-orbs>…</span>
+    </div>
+    <p class="sm dim2" data-sub style="margin-top:6px"></p>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="quests" aria-selected="true">Quests</button>
+      <button class="tab" role="tab" data-tab="badges" aria-selected="false">Badges</button>
+      <button class="tab" role="tab" data-tab="activity" aria-selected="false">Activity</button>
+    </div>
+    <div class="panel" data-panel="quests"></div>
+    <div class="panel hide" data-panel="badges"></div>
+    <div class="panel hide" data-panel="activity"></div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn sec sm" data-act="pause">Pause</button>
+      <button class="btn sec sm" data-act="pay">Extend access</button>
+      <span class="sp" style="flex:1"></span>
+      <button class="btn danger sm" data-act="delete">Remove</button>
+    </div>`;
+  const card = {root, sig: "", tab: "quests"};
+
+  root.querySelectorAll("[data-tab]").forEach(btn => btn.onclick = () => {
+    card.tab = btn.dataset.tab;
+    root.querySelectorAll("[data-tab]").forEach(b =>
+      b.setAttribute("aria-selected", String(b === btn)));
+    root.querySelectorAll("[data-panel]").forEach(p =>
+      p.classList.toggle("hide", p.dataset.panel !== card.tab));
+    if (card.tab === "badges" && !root.querySelector("[data-panel=badges]").dataset.loaded)
+      loadBadges(a, root);
+    if (card.tab === "activity")
+      loadActivity(a, root);
+  });
+  root.querySelector('[data-act="pause"]').onclick = e =>
+    toggleAccount(a, root, e.currentTarget);
+  root.querySelector('[data-act="delete"]').onclick = () => removeAccount(a);
+  root.querySelector('[data-act="pay"]').onclick = () => openSheet("sheetPay");
+  return card;
+}
+
+function updateCard(a, card) {
+  const r = card.root;
+  r.querySelector("h2").textContent = a.label;
+  const pill = r.querySelector("[data-status]");
+  const dead = a.status === "dead";
+  pill.className = "pill " + (dead ? "bad" : !a.enabled ? "warn" : a.access?.active ? "ok" : "warn");
+  pill.innerHTML = `<i></i>${
+    dead ? "token rejected" : !a.enabled ? "paused" :
+    a.access?.unlimited ? "unlimited" :
+    a.access?.active ? `${a.access.days_left}d left` : "access expired"}`;
+
+  const sub = [];
+  if (a.discord_name) sub.push("@" + a.discord_name);
+  sub.push((a.quests || []).length + " quests tracked");
+  if (a.last_error) sub.push(a.last_error.slice(0, 90));
+  r.querySelector("[data-sub]").textContent = sub.join(" · ");
+
+  const pause = r.querySelector('[data-act="pause"]');
+  pause.textContent = a.enabled ? "Pause" : "Resume";
+  pause.dataset.on = a.enabled ? "1" : "0";
+
+  renderQuests(a, r);
+  if (card.tab === "activity") loadActivity(a, r, true);
+  if (card.tab === "badges") loadBadges(a, r, true);
+
+  const cached = orbCache.get(a.id);
+  if (cached && Date.now() - cached.at < 90000) paintOrbs(r, cached);
+  else fetchOrbs(a, r);
+}
+
+function paintOrbs(r, o) {
+  const el = r.querySelector("[data-orbs]");
+  if (!o || !o.balance) { el.textContent = "— orbs"; return; }
+  el.textContent = o.balance.toLocaleString() + " orbs" +
+    (o.redeemed ? " · " + o.redeemed.toLocaleString() + " redeemed" : "");
+}
+async function fetchOrbs(a, r) {
   try {
-    await api("/api/accounts", {method:"POST", body:{label:$("nlabel").value, token:$("ntoken").value}});
-    $("ntoken").value = "";
-    toast("✅ Account added — farmer starts next cycle.", "ok");
-    loadAccounts();
-  } catch(e){ $("adderr").textContent = e.message; }
+    const d = await api("/api/accounts/" + a.id + "/orbs");
+    const o = {at: Date.now(),
+      balance: (d.balance || {}).balance ?? null,
+      redeemed: (d.total_redeemed || {}).total_redeemed ?? null};
+    orbCache.set(a.id, o);
+    paintOrbs(r, o);
+  } catch (e) { paintOrbs(r, null); }
+}
+
+function renderQuests(a, r) {
+  const panel = r.querySelector("[data-panel=quests]");
+  const qs = (a.quests || []).slice();
+  if (!qs.length) {
+    panel.innerHTML = `<div class="empty"><div class="ic">⏳</div>
+      <b class="sm">No quest data yet</b>
+      <p class="dim xs" style="margin-top:4px">The first cycle fills this in.</p></div>`;
+    return;
+  }
+  const order = {claimable: 0, live: 1, open: 2, claimed: 3};
+  qs.sort((x, y) => (order[x.state] ?? 9) - (order[y.state] ?? 9));
+  const key = "qfilter_" + a.id;
+  const prev = panel.querySelector("input")?.value || sessionStorage.getItem(key) || "";
+  panel.innerHTML =
+    `<div class="qtool">
+       <input placeholder="Filter quests…" value="${esc(prev)}" aria-label="Filter quests">
+       <span class="xs dim2" data-count></span>
+     </div><div data-list></div>`;
+  const input = panel.querySelector("input");
+  const list = panel.querySelector("[data-list]");
+  const paint = () => {
+    const f = input.value.trim().toLowerCase();
+    sessionStorage.setItem(key, input.value);
+    const shown = qs.filter(q => !f || (q.name || "").toLowerCase().includes(f));
+    panel.querySelector("[data-count]").textContent = shown.length + "/" + qs.length;
+    list.innerHTML = shown.map((q, i) => {
+      const need = Math.max(1, q.need || 1), done = q.done || 0;
+      const pct = q.state === "claimed" ? 100 : Math.min(99, Math.round(done * 100 / need));
+      const cls = q.state === "claimable" ? "ready" : q.state === "claimed" ? "done" : "";
+      const exp = q.expires_in > 0 ? fmtReset(q.expires_in) : "";
+      return `<div class="qrow" style="animation-delay:${Math.min(i, 10) * 25}ms">
+        <div class="qhead">
+          <div>
+            <div class="qname"><span class="dot ${STATE_DOT[q.state] || "open"}"></span>${esc(q.name)}</div>
+            <div class="qmeta">${esc(prettyTask(q.task))} · ${esc(STATE_LABEL[q.state] || q.state || "?")}${
+              exp ? " · " + exp : ""}</div>
+          </div>
+          <div class="qorbs">${q.orbs ? q.orbs.toLocaleString() + " orbs" :
+            `<span class="dim2">${done % 1 ? done.toFixed(2) : done}/${need}</span>`}</div>
+        </div>
+        <div class="bar ${cls}"><i style="width:${pct}%"></i></div>
+      </div>`;
+    }).join("") || `<div class="empty"><div class="ic">🔍</div>
+      <p class="dim sm">Nothing matches that filter.</p></div>`;
+  };
+  input.oninput = paint;
+  paint();
+}
+const prettyTask = t => ({
+  PLAY_ON_DESKTOP: "Play on desktop", WATCH_VIDEO: "Watch video",
+  PLAY_ACTIVITY: "Play activity", STREAM_ON_DESKTOP: "Stream on desktop",
+  WATCH_STREAM: "Watch stream", PLAY_ON_XBOX: "Play on Xbox",
+  PLAY_ON_PLAYSTATION: "Play on PlayStation", ACHIEVEMENT_IN_GAME: "Unlock achievement",
+}[t] || (t ? String(t).replace(/_/g, " ").toLowerCase() : "quest"));
+const fmtReset = s => s > 86400 ? Math.round(s / 86400) + "d left"
+  : s > 3600 ? Math.round(s / 3600) + "h left" : Math.round(s / 60) + "m left";
+
+/* badges panel */
+async function loadBadges(a, r, quiet) {
+  const panel = r.querySelector("[data-panel=badges]");
+  if (!panel.dataset.loaded || !quiet) {
+    panel.innerHTML = `<div class="skel" style="width:55%"></div>
+      <div class="skel" style="width:80%"></div><div class="skel" style="width:40%"></div>`;
+  }
+  let s;
+  try { s = await api("/api/accounts/" + a.id + "/badges"); }
+  catch (e) {
+    panel.innerHTML = `<div class="empty"><div class="ic">🏅</div>
+      <b class="sm">Badges unavailable</b>
+      <p class="dim xs" style="margin-top:4px">${esc(e.message)}</p></div>`;
+    panel.dataset.loaded = "1";
+    return;
+  }
+  panel.dataset.loaded = "1";
+  const hidden = new Set(s.hidden || []);
+  const chips = (s.owned || []).map(b =>
+    `<span class="chip ${hidden.has(b.id) ? "off" : ""}" title="${esc(b.description || b.label || "")}">
+       ${esc(b.name)}${b.label ? ` <span class="dim2">${esc(b.label)}</span>` : ""}</span>`).join("");
+  const earnable = (s.owned || []).filter(b => b.earnable).length;
+  panel.innerHTML = `
+    <div class="kv"><span class="dim">Profile</span><b>@${esc(s.username || "?")}</b></div>
+    <div class="kv"><span class="dim">HypeSquad house</span><b>${esc(s.house || "none")}</b></div>
+    <div class="kv"><span class="dim">Owned</span><b>${(s.owned || []).length} badges · ${earnable} still earnable</b></div>
+    <div class="chips">${chips || '<span class="dim sm">none</span>'}</div>
+    <div class="row">
+      <button class="btn sec sm" data-h="1">Bravery</button>
+      <button class="btn sec sm" data-h="2">Brilliance</button>
+      <button class="btn sec sm" data-h="3">Balance</button>
+      <button class="btn danger sm" data-b="leave">Remove house</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn ghost sm" data-b="hide">Hide locked</button>
+      <button class="btn ghost sm" data-b="show">Show all</button>
+    </div>
+    <p class="xs" data-bmsg style="margin-top:10px;min-height:16px"></p>`;
+  const msg = (t, bad) => {
+    const el = panel.querySelector("[data-bmsg]");
+    el.style.color = bad ? "var(--bad)" : "var(--ok)";
+    el.textContent = t;
+  };
+  panel.querySelectorAll("[data-h]").forEach(btn => btn.onclick = async () => {
+    btn.disabled = true;
+    try {
+      const res = await api(`/api/accounts/${a.id}/badges/house/${btn.dataset.h}`, {method: "POST", body: {}});
+      msg(res.ok ? "House assigned." : `Discord answered ${res.status} ${res.message || ""}`, !res.ok);
+    } catch (e) { msg(e.message, true); }
+    btn.disabled = false;
+  });
+  panel.querySelector("[data-b=leave]").onclick = async () => {
+    try {
+      const res = await api(`/api/accounts/${a.id}/badges/leave`, {method: "POST", body: {}});
+      msg(res.ok ? "House badge removed." : `Discord answered ${res.status}.`, !res.ok);
+      if (res.ok) { panel.dataset.loaded = ""; loadBadges(a, r); }
+    } catch (e) { msg(e.message, true); }
+  };
+  const patch = async hiddenIds => {
+    try {
+      await api(`/api/accounts/${a.id}/badges/settings`,
+        {method: "POST", body: {display_order: s.display_order, hidden: hiddenIds}});
+      toast("Shelf updated", "Badge display order saved.", "ok", 2600);
+      panel.dataset.loaded = ""; loadBadges(a, r);
+    } catch (e) { toast("Couldn't update", e.message, "bad"); }
+  };
+  panel.querySelector("[data-b=hide]").onclick = () =>
+    patch([...new Set([...(s.hidden || []),
+      ...(s.owned || []).filter(b => !b.earnable).map(b => b.id)])]);
+  panel.querySelector("[data-b=show]").onclick = () => patch([]);
+}
+
+/* activity panel */
+async function loadActivity(a, r, quiet) {
+  const panel = r.querySelector("[data-panel=activity]");
+  if (!quiet || !panel.dataset.loaded) {
+    panel.innerHTML = `<div class="skel" style="width:70%"></div>
+      <div class="skel" style="width:50%"></div><div class="skel" style="width:65%"></div>`;
+  }
+  let d;
+  try { d = await api("/api/accounts/" + a.id + "/events"); }
+  catch (e) {
+    panel.innerHTML = `<p class="dim sm">${esc(e.message)}</p>`;
+    panel.dataset.loaded = "1";
+    return;
+  }
+  panel.dataset.loaded = "1";
+  const evs = (d.events || []).slice(0, 20);
+  panel.innerHTML = evs.length
+    ? `<div class="tl">${evs.map((e, i) => `<div class="ev" style="animation-delay:${i * 22}ms">
+         <time>${esc(timeAgo(e.at))}</time>${esc(e.msg || e.kind)}</div>`).join("")}</div>`
+    : `<div class="empty"><div class="ic">📭</div><p class="dim sm">No events yet.</p></div>`;
+}
+function timeAgo(at) {
+  const s = Math.max(0, Math.floor(Date.now() / 1000 - (at || 0)));
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.floor(s / 60) + "m ago";
+  if (s < 86400) return Math.floor(s / 3600) + "h ago";
+  return Math.floor(s / 86400) + "d ago";
+}
+
+/* actions */
+async function toggleAccount(a, r, btn) {
+  const on = btn.dataset.on === "1";
+  btn.disabled = true;
+  try {
+    await api(`/api/accounts/${a.id}/${on ? "pause" : "resume"}`, {method: "POST", body: {}});
+    toast(on ? "Paused" : "Resumed", a.label + (on ? " stopped farming." : " is back in rotation."), "ok", 2800);
+  } catch (e) { toast("Couldn't change", e.message, "bad"); }
+  btn.disabled = false;
+}
+async function removeAccount(a) {
+  if (!confirm(`Remove ${a.label}? The token is deleted with it.`)) return;
+  try {
+    await api("/api/accounts/" + a.id, {method: "DELETE"});
+    orbCache.delete(a.id);
+    toast("Removed", a.label + " and its token are gone.", "ok");
+  } catch (e) { toast("Couldn't remove", e.message, "bad"); }
+}
+
+/* add */
+$("openAdd").onclick = () => { $("adderr").textContent = ""; openSheet("sheetAdd"); };
+$("addacc").onclick = async () => {
+  const b = $("addacc");
+  $("adderr").textContent = "";
+  const label = $("nlabel").value.trim(), token = $("ntoken").value.trim();
+  if (!label || !token) { $("adderr").textContent = "Label and token are both required."; return; }
+  b.disabled = true; b.textContent = "Adding…";
+  try {
+    await api("/api/accounts", {method: "POST", body: {label, token}});
+    $("ntoken").value = ""; $("nlabel").value = "";
+    closeSheets();
+    toast("Account added", "The farmer picks it up on the next cycle.", "ok");
+  } catch (e) { $("adderr").textContent = e.message; }
+  b.disabled = false; b.textContent = "Add account";
 };
 
-/* ── badges + variety ──────────────────────────────────────────────────── */
-async function loadBadges(acc){
-  const box = $("badgebox"); box.classList.remove("hidden");
-  $("badgetitle").textContent = "🏅 Badges — " + acc.label;
-  $("badgebody").innerHTML = '<div class="skel"></div><div class="skel"></div>';
-  box.scrollIntoView({behavior:"smooth"});
-  let s;
-  try { s = await api("/api/accounts/" + acc.id + "/badges"); }
-  catch(e){ $("badgebody").innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
-  const chips = s.owned.map(b =>
-    `<span class="badgechip${s.hidden.includes(b.id) ? " locked" : ""}" title="${esc(b.label || b.description || "")}">${esc(b.name)}${b.label ? " · " + esc(b.label) : ""}</span>`).join("");
-  const earnable = s.owned.filter(b => b.earnable);
-  $("badgebody").innerHTML = `
-    <p class="small">@${esc(s.username)} · <b>House:</b> ${esc(s.house || "none")} ·
-       <b>${s.owned.length} badges</b> · ${earnable.length} still earnable</p>
-    <div>${chips}</div>
-    <p class="dim small">Greyed out = hidden on your profile. Buttons fire the real
-       Discord call and print the real answer — joining a house currently returns 405.</p>
-    <div class="row" style="margin-top:8px">
-      <button class="sec" data-h="1">🟣 Bravery</button>
-      <button class="sec" data-h="2">🟠 Brilliance</button>
-      <button class="sec" data-h="3">🟢 Balance</button>
-      <button class="danger" data-b="leave">Remove badge</button>
-    </div>
-    <div class="row" style="margin-top:8px">
-      <button class="sec" data-b="hide-earn">🙈 Hide locked badges</button>
-      <button class="sec" data-b="show-all">👁 Show all</button>
-    </div>
-    <p id="badgemsg" class="small" style="margin-top:8px"></p>`;
-  const msg = t => { $("badgemsg").innerHTML = t; };
-  box.querySelectorAll("[data-h]").forEach(btn => btn.onclick = async () => {
-    btn.disabled = true;
-    const r = await api("/api/accounts/" + acc.id + "/badges/house/" + btn.dataset.h, {method:"POST", body:{}});
-    btn.disabled = false;
-    msg(r.ok ? '<span class="oktxt">✅ House assigned.</span>'
-      : '<span class="err">✗ Discord answered ' + r.status + " " + esc(r.message) +
-        " — joining a house is disabled server-side right now, on every tool.</span>");
-  });
-  box.querySelector("[data-b=leave]").onclick = async () => {
-    const r = await api("/api/accounts/" + acc.id + "/badges/leave", {method:"POST", body:{}});
-    msg(r.ok ? '<span class="oktxt">✅ Badge removed.</span>'
-             : '<span class="err">✗ Discord answered ' + r.status + ".</span>");
-    if (r.ok) loadBadges(acc);
-  };
-  const patch = async (hidden) => {
-    await api("/api/accounts/" + acc.id + "/badges/settings",
-              {method:"POST", body:{display_order: s.display_order, hidden}});
-    toast("✅ Badge shelf updated.", "ok"); loadBadges(acc);
-  };
-  box.querySelector("[data-b=hide-earn]").onclick = () =>
-    patch([...new Set([...(s.hidden || []), ...s.owned.filter(b => !b.earnable).map(b => b.id)])]);
-  box.querySelector("[data-b=show-all]").onclick = () => patch([]);
-}
-
-async function claimVariety(acc, el){
-  const btn = el.querySelector('[data-act="variety"]');
-  btn.disabled = true; btn.textContent = "🎮 Claiming…";
+/* pay */
+$("openPay").onclick = () => { openSheet("sheetPay"); loadMethods(); };
+$("openRedeem").onclick = () => { $("redeemmsg").textContent = ""; openSheet("sheetRedeem"); };
+$("refresh").onclick = async () => {
+  const b = $("refresh"); b.disabled = true;
   try {
-    const r = await api("/api/accounts/" + acc.id + "/science/claim",
-                        {method:"POST", body:{games:10, minutes:1}});
-    const b = r.before || {}, a2 = r.after || {};
-    toast("🎮 " + r.sent.length + " sessions sent (" +
-          r.sent.filter(x => x.status === 204).length + " accepted). " +
-          "Variety: " + esc(b["21"] || "?") +
-          (a2["21"] && a2["21"] !== b["21"] ? " → " + esc(a2["21"]) : " — Discord counts on its 24–48 h cycle."),
-          "ok");
-  } catch(e){ toast("✗ " + esc(e.message), "bad"); }
-  btn.disabled = false; btn.textContent = "🎮 Games played";
-}
-
-/* ── pay + redeem ──────────────────────────────────────────────────────── */
-async function loadMethods(){
+    if (!STREAM || STREAM.readyState === 2) applyState(await api("/api/summary"));
+    else toast("Live", "Already connected — updates arrive on their own.", "info", 2400);
+  } catch (e) { toast("Offline", e.message, "bad"); }
+  b.disabled = false;
+};
+async function loadMethods() {
   try {
     const r = await api("/api/pay/methods");
-    $("paymethod").innerHTML = (r.methods || []).map(m =>
-      `<option value="${esc(m.id)}">${esc(m.label || m.id)}</option>`).join("") ||
-      '<option value="manual">Manual (ticket)</option>';
-  } catch(e) {}
+    const list = (r.methods || []).map(m =>
+      `<option value="${esc(m.id)}">${esc(m.label || m.id)}</option>`).join("");
+    $("paymethod").innerHTML = list || '<option value="manual">Manual (ticket)</option>';
+  } catch (e) {}
 }
-$("showpay").onclick = () => { $("paybox").classList.toggle("hidden"); $("redeembox").classList.add("hidden"); };
-$("showredeem").onclick = () => { $("redeembox").classList.toggle("hidden"); $("paybox").classList.add("hidden"); };
-
 $("paygo").onclick = async () => {
-  const out = $("payresult"); out.innerHTML = '<p class="dim">Creating order…</p>';
+  const out = $("payresult"), b = $("paygo");
+  out.innerHTML = `<div class="skel" style="width:60%"></div><div class="skel" style="width:85%"></div>`;
+  b.disabled = true;
   try {
-    const r = await api("/api/orders?days=30&method=" + encodeURIComponent($("paymethod").value), {method:"POST", body:{}});
+    const r = await api(`/api/orders?days=30&method=${encodeURIComponent($("paymethod").value)}`,
+                        {method: "POST", body: {}});
     out.innerHTML = `
-      <p>Order <span class="mono">${esc(r.code)}</span> — <b>$${esc(r.price_usd)}</b> for ${esc($("payplan").value)}.</p>
-      <p class="small">${esc(r.how || "")}</p>
-      <p class="small dim">${esc(r.instructions || "Send USDT on BEP20, then open a ticket with the proof.")}</p>`;
-    toast("🧾 Order created — send the payment, then confirm in a ticket.", "ok");
-  } catch(e){ out.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+      <div class="divider"></div>
+      <div class="kv"><span class="dim">Order</span><b class="mono">${esc(r.code)}</b></div>
+      <div class="kv"><span class="dim">Amount</span><b>$${esc(r.price_usd)}</b></div>
+      <div class="kv"><span class="dim">Accounts</span><b>${esc((r.labels || []).join(", "))}</b></div>
+      <p class="sm dim" style="margin-top:12px">${esc(r.instructions || "")}</p>
+      <p class="sm" style="margin-top:8px">${esc(r.how || "")}</p>
+      <button class="btn sec sm" style="margin-top:12px" id="copyorder">Copy order code</button>`;
+    $("copyorder").onclick = () => copy(r.code);
+    toast("Order created", "Send the payment, then confirm with the code.", "ok");
+  } catch (e) {
+    out.innerHTML = `<p class="sm" style="color:var(--bad)">${esc(e.message)}</p>`;
+  }
+  b.disabled = false;
 };
 $("redeemgo").onclick = async () => {
-  const msg = $("redeemmsg"); msg.textContent = "";
+  const msg = $("redeemmsg"), b = $("redeemgo");
+  b.disabled = true; msg.textContent = "";
   try {
-    const r = await api("/api/redeem", {method:"POST", body:{code:$("rcode").value}});
-    msg.innerHTML = '<span class="oktxt">✅ ' + esc(r.plan) + " active for " + Math.round(r.days) + " days.</span>";
-    toast("🎟️ " + esc(r.plan) + " unlocked.", "ok");
-    ME = await api("/api/me"); renderMe();
-  } catch(e){ msg.innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
+    const r = await api("/api/redeem", {method: "POST", body: {code: $("rcode").value.trim()}});
+    msg.style.color = "var(--ok)";
+    msg.textContent = `${cap(r.plan)} active for ${Math.round(r.days)} days.`;
+    toast("Code redeemed", `${cap(r.plan)} is live on your account.`, "ok");
+    ME = await api("/api/me");
+  } catch (e) {
+    msg.style.color = "var(--bad)";
+    msg.textContent = e.message;
+  }
+  b.disabled = false;
 };
+function copy(text) {
+  (navigator.clipboard?.writeText(text) || Promise.reject()).then(
+    () => toast("Copied", text, "ok", 2200),
+    () => toast("Copy it manually", text, "info", 6000));
+}
 
-boot();
+/* ═══ boot ═══ */
+(async function boot() {
+  if (!KEY) { showLogin(); return; }
+  try { ME = await api("/api/me"); }
+  catch (e) { localStorage.removeItem("dq_key"); KEY = ""; showLogin(); return; }
+  showApp();
+  connect();
+})();
 </script>
 </body>
 </html>
