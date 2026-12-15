@@ -281,13 +281,6 @@ label{display:block;font-size:12px;letter-spacing:.03em;text-transform:uppercase
 .dot.done{background:var(--dim2)}
 .dot.open{background:rgba(255,255,255,.25)}
 
-/* badges */
-.chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
-.chip{font-size:12.5px;padding:6px 11px;border-radius:99px;background:rgba(255,255,255,.05);
-  border:1px solid var(--line-2);transition:transform .15s var(--ease),opacity .2s}
-.chip:hover{transform:translateY(-1px)}
-.chip.off{opacity:.35;text-decoration:line-through}
-
 /* events */
 .tl{position:relative;padding-left:18px;margin-top:8px}
 .tl::before{content:"";position:absolute;left:4px;top:6px;bottom:6px;width:1px;background:var(--line-2)}
@@ -927,14 +920,13 @@ function makeCard(a) {
     </div>
     <div class="row" style="margin-top:10px">
       <span class="pill blue" data-orbs>… orbs</span>
+      <span class="pill warn hide" data-wait></span>
     </div>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" data-tab="quests" aria-selected="true">Quests</button>
-      <button class="tab" role="tab" data-tab="badges" aria-selected="false">Badges</button>
       <button class="tab" role="tab" data-tab="activity" aria-selected="false">Activity</button>
     </div>
     <div class="panel" data-panel="quests"></div>
-    <div class="panel hide" data-panel="badges"></div>
     <div class="panel hide" data-panel="activity"></div>
     <div class="row" style="margin-top:16px">
       <button class="btn sec sm" data-act="pause">Pause</button>
@@ -950,8 +942,6 @@ function makeCard(a) {
       b.setAttribute("aria-selected", String(b === btn)));
     root.querySelectorAll("[data-panel]").forEach(p =>
       p.classList.toggle("hide", p.dataset.panel !== card.tab));
-    if (card.tab === "badges" && !root.querySelector("[data-panel=badges]").dataset.loaded)
-      loadBadges(a, root);
     if (card.tab === "activity")
       loadActivity(a, root);
   });
@@ -993,6 +983,11 @@ function updateCard(a, card) {
   ring.classList.toggle("idle", !qs.length);
   ring.title = `${claimed}/${qs.length} quests done`;
 
+  const wait = r.querySelector("[data-wait]");
+  const reason = idleReason(a);
+  if (reason) { wait.textContent = reason; wait.classList.remove("hide"); }
+  else wait.classList.add("hide");
+
   const sub = [];
   if (a.discord_name) sub.push("@" + a.discord_name);
   sub.push(qs.length + " quests tracked");
@@ -1005,12 +1000,29 @@ function updateCard(a, card) {
 
   renderQuests(a, r);
   if (card.tab === "activity") loadActivity(a, r, true);
-  if (card.tab === "badges") loadBadges(a, r, true);
 
   const cached = orbCache.get(a.id);
   if (cached && Date.now() - cached.at < 90000) paintOrbs(r, cached);
   else fetchOrbs(a, r);
 }
+function idleReason(a) {
+  // "opens in 11h 19m" is discord's own retry window and outranks our local log
+  // ("next slot in 13h 23m"), which is only our guess.
+  const evs = a.last_events || [];
+  const pick = evs.find(e => /opens in \d+h \d+m/.test(e.msg || "")) ||
+               evs.find(e => /next slot in \d+h \d+m/.test(e.msg || ""));
+  for (const ev of (pick ? [pick] : [])) {
+    const m = /(?:opens|next slot) in (\d+)h (\d+)m/.exec(ev.msg || "");
+    if (!m) continue;
+    const left = (+m[1] * 60 + +m[2]) - Math.floor((Date.now() / 1000 - ev.at) / 60);
+    if (left <= 0) return "";
+    const h = Math.floor(left / 60), mm = left % 60;
+    return left > 60 ? `next quest in ${h}h ${String(mm).padStart(2, "0")}m`
+                     : `next quest in ${left}m`;
+  }
+  return "";
+}
+
 const initials = s => String(s || "?").trim().slice(0, 2).toUpperCase();
 const hashHue = s => {
   let h = 7;
@@ -1035,50 +1047,89 @@ async function fetchOrbs(a, r) {
   } catch (e) { paintOrbs(r, null); }
 }
 
+function questRowHTML(q, i) {
+  const need = Math.max(1, q.need || 1), done = q.done || 0;
+  const pct = q.state === "claimed" ? 100 : Math.min(99, Math.round(done * 100 / need));
+  const cls = q.state === "claimable" ? "ready" : q.state === "claimed" ? "done" : "";
+  return `<div class="qrow" data-q="${i}" style="animation-delay:${Math.min(i, 10) * 25}ms">
+    <div class="qhead">
+      <div>
+        <div class="qname"><span class="dot ${STATE_DOT[q.state] || "open"}"></span>
+          <span data-name>${esc(q.name)}</span></div>
+        <div class="qmeta" data-meta></div>
+      </div>
+      <div class="qorbs" data-orbs2></div>
+    </div>
+    <div class="bar ${cls}" data-bar><i style="width:${pct}%"></i></div>
+  </div>`;
+}
+
+function fillQuestRow(row, q) {
+  const need = Math.max(1, q.need || 1), done = q.done || 0;
+  const pct = q.state === "claimed" ? 100 : Math.min(99, Math.round(done * 100 / need));
+  const exp = q.expires_in > 0 ? fmtReset(q.expires_in) : "";
+  row.querySelector(".dot").className = "dot " + (STATE_DOT[q.state] || "open");
+  row.querySelector("[data-meta]").textContent =
+    prettyTask(q.task) + " · " + (STATE_LABEL[q.state] || q.state || "?") + (exp ? " · " + exp : "");
+  row.querySelector("[data-orbs2]").innerHTML = q.orbs
+    ? q.orbs.toLocaleString() + " orbs"
+    : `<span class="dim2">${done % 1 ? done.toFixed(2) : done}/${need}</span>`;
+  const bar = row.querySelector("[data-bar]");
+  bar.className = "bar " + (q.state === "claimable" ? "ready" : q.state === "claimed" ? "done" : "");
+  bar.firstElementChild.style.width = pct + "%";
+}
+
 function renderQuests(a, r) {
   const panel = r.querySelector("[data-panel=quests]");
   const qs = (a.quests || []).slice();
   if (!qs.length) {
-    panel.innerHTML = `<div class="empty"><div class="ic">⏳</div>
-      <b class="sm">No quest data yet</b>
-      <p class="dim xs" style="margin-top:4px">The first cycle fills this in.</p></div>`;
+    if (!panel.querySelector("[data-empty]")) {
+      panel.innerHTML = `<div class="empty" data-empty><div class="ic">⏳</div>
+        <b class="sm">No quest data yet</b>
+        <p class="dim xs" style="margin-top:4px">The first cycle fills this in.</p></div>`;
+    }
     return;
   }
   const order = {claimable: 0, live: 1, open: 2, claimed: 3};
   qs.sort((x, y) => (order[x.state] ?? 9) - (order[y.state] ?? 9));
-  const key = "qfilter_" + a.id;
-  const prev = panel.querySelector("input")?.value || sessionStorage.getItem(key) || "";
+
+  const list = panel.querySelector("[data-list]");
+  const sig = qs.map(q => q.name + "|" + q.task).join("~");
+
+  // same quests, different numbers: patch the rows, don't rebuild the panel.
+  if (list && panel.dataset.sig === sig) {
+    list.querySelectorAll("[data-q]").forEach(row => {
+      const q = qs[+row.dataset.q];
+      if (q) fillQuestRow(row, q);
+    });
+    return;
+  }
+
+  const storeKey = "qfilter_" + a.id;
+  const prev = panel.querySelector("input")?.value || sessionStorage.getItem(storeKey) || "";
   panel.innerHTML =
     `<div class="qtool">
        <input placeholder="Filter quests…" value="${esc(prev)}" aria-label="Filter quests">
        <span class="xs dim2" data-count></span>
      </div><div data-list></div>`;
+  panel.dataset.sig = sig;
   const input = panel.querySelector("input");
-  const list = panel.querySelector("[data-list]");
+  const out = panel.querySelector("[data-list]");
   const paint = () => {
     const f = input.value.trim().toLowerCase();
-    sessionStorage.setItem(key, input.value);
-    const shown = qs.filter(q => !f || (q.name || "").toLowerCase().includes(f));
-    panel.querySelector("[data-count]").textContent = shown.length + "/" + qs.length;
-    list.innerHTML = shown.map((q, i) => {
-      const need = Math.max(1, q.need || 1), done = q.done || 0;
-      const pct = q.state === "claimed" ? 100 : Math.min(99, Math.round(done * 100 / need));
-      const cls = q.state === "claimable" ? "ready" : q.state === "claimed" ? "done" : "";
-      const exp = q.expires_in > 0 ? fmtReset(q.expires_in) : "";
-      return `<div class="qrow" style="animation-delay:${Math.min(i, 10) * 25}ms">
-        <div class="qhead">
-          <div>
-            <div class="qname"><span class="dot ${STATE_DOT[q.state] || "open"}"></span>${esc(q.name)}</div>
-            <div class="qmeta">${esc(prettyTask(q.task))} · ${esc(STATE_LABEL[q.state] || q.state || "?")}${
-              exp ? " · " + exp : ""}</div>
-          </div>
-          <div class="qorbs">${q.orbs ? q.orbs.toLocaleString() + " orbs" :
-            `<span class="dim2">${done % 1 ? done.toFixed(2) : done}/${need}</span>`}</div>
-        </div>
-        <div class="bar ${cls}"><i style="width:${pct}%"></i></div>
-      </div>`;
-    }).join("") || `<div class="empty"><div class="ic">🔍</div>
-      <p class="dim sm">Nothing matches that filter.</p></div>`;
+    sessionStorage.setItem(storeKey, input.value);
+    panel.querySelector("[data-count]").textContent = qs.length + " total";
+    const rows = [];
+    qs.forEach((q, i) => {
+      if (!f || (q.name || "").toLowerCase().includes(f)) rows.push([q, i]);
+    });
+    out.innerHTML = rows.map(([q, i]) => questRowHTML(q, i)).join("") ||
+      `<div class="empty"><div class="ic">🔍</div>
+       <p class="dim sm">Nothing matches that filter.</p></div>`;
+    rows.forEach(([q, i]) => {
+      const row = out.querySelector(`[data-q="${i}"]`);
+      if (row) fillQuestRow(row, q);
+    });
   };
   input.oninput = paint;
   paint();
@@ -1091,78 +1142,6 @@ const prettyTask = t => ({
 }[t] || (t ? String(t).replace(/_/g, " ").toLowerCase() : "quest"));
 const fmtReset = s => s > 86400 ? Math.round(s / 86400) + "d left"
   : s > 3600 ? Math.round(s / 3600) + "h left" : Math.round(s / 60) + "m left";
-
-/* badges panel */
-async function loadBadges(a, r, quiet) {
-  const panel = r.querySelector("[data-panel=badges]");
-  if (!panel.dataset.loaded || !quiet) {
-    panel.innerHTML = `<div class="skel" style="width:55%"></div>
-      <div class="skel" style="width:80%"></div><div class="skel" style="width:40%"></div>`;
-  }
-  let s;
-  try { s = await api("/api/accounts/" + a.id + "/badges"); }
-  catch (e) {
-    panel.innerHTML = `<div class="empty"><div class="ic">🏅</div>
-      <b class="sm">Badges unavailable</b>
-      <p class="dim xs" style="margin-top:4px">${esc(e.message)}</p></div>`;
-    panel.dataset.loaded = "1";
-    return;
-  }
-  panel.dataset.loaded = "1";
-  const hidden = new Set(s.hidden || []);
-  const chips = (s.owned || []).map(b =>
-    `<span class="chip ${hidden.has(b.id) ? "off" : ""}" title="${esc(b.description || b.label || "")}">
-       ${esc(b.name)}${b.label ? ` <span class="dim2">${esc(b.label)}</span>` : ""}</span>`).join("");
-  const earnable = (s.owned || []).filter(b => b.earnable).length;
-  panel.innerHTML = `
-    <div class="kv"><span class="dim">Profile</span><b>@${esc(s.username || "?")}</b></div>
-    <div class="kv"><span class="dim">HypeSquad house</span><b>${esc(s.house || "none")}</b></div>
-    <div class="kv"><span class="dim">Owned</span><b>${(s.owned || []).length} badges · ${earnable} still earnable</b></div>
-    <div class="chips">${chips || '<span class="dim sm">none</span>'}</div>
-    <div class="row">
-      <button class="btn sec sm" data-h="1">Bravery</button>
-      <button class="btn sec sm" data-h="2">Brilliance</button>
-      <button class="btn sec sm" data-h="3">Balance</button>
-      <button class="btn danger sm" data-b="leave">Remove house</button>
-    </div>
-    <div class="row" style="margin-top:8px">
-      <button class="btn ghost sm" data-b="hide">Hide locked</button>
-      <button class="btn ghost sm" data-b="show">Show all</button>
-    </div>
-    <p class="xs" data-bmsg style="margin-top:10px;min-height:16px"></p>`;
-  const msg = (t, bad) => {
-    const el = panel.querySelector("[data-bmsg]");
-    el.style.color = bad ? "var(--bad)" : "var(--ok)";
-    el.textContent = t;
-  };
-  panel.querySelectorAll("[data-h]").forEach(btn => btn.onclick = async () => {
-    btn.disabled = true;
-    try {
-      const res = await api(`/api/accounts/${a.id}/badges/house/${btn.dataset.h}`, {method: "POST", body: {}});
-      msg(res.ok ? "House assigned." : `Discord answered ${res.status} ${res.message || ""}`, !res.ok);
-    } catch (e) { msg(e.message, true); }
-    btn.disabled = false;
-  });
-  panel.querySelector("[data-b=leave]").onclick = async () => {
-    try {
-      const res = await api(`/api/accounts/${a.id}/badges/leave`, {method: "POST", body: {}});
-      msg(res.ok ? "House badge removed." : `Discord answered ${res.status}.`, !res.ok);
-      if (res.ok) { panel.dataset.loaded = ""; loadBadges(a, r); }
-    } catch (e) { msg(e.message, true); }
-  };
-  const patch = async hiddenIds => {
-    try {
-      await api(`/api/accounts/${a.id}/badges/settings`,
-        {method: "POST", body: {display_order: s.display_order, hidden: hiddenIds}});
-      toast("Shelf updated", "Badge display order saved.", "ok", 2600);
-      panel.dataset.loaded = ""; loadBadges(a, r);
-    } catch (e) { toast("Couldn't update", e.message, "bad"); }
-  };
-  panel.querySelector("[data-b=hide]").onclick = () =>
-    patch([...new Set([...(s.hidden || []),
-      ...(s.owned || []).filter(b => !b.earnable).map(b => b.id)])]);
-  panel.querySelector("[data-b=show]").onclick = () => patch([]);
-}
 
 /* activity panel */
 async function loadActivity(a, r, quiet) {
