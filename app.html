@@ -626,7 +626,7 @@ function renderHero(s) {
   $("plansub").innerHTML =
     `<b style="color:var(--txt)">${esc(cap(p.name || "free"))}</b> plan · ` +
     `${unlim ? "unlimited seats" : p.accounts + " seat(s)"} · ` +
-    `${p.quota ? p.quota + " quests/day per account" : "3 quests/day per account"}` +
+    `${p.quota || 3} quests/day across your seats` +
     (p.price_usd ? ` · $${p.price_usd}` : " · free forever");
 }
 const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);

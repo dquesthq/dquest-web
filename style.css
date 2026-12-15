@@ -321,6 +321,7 @@ details p{
 @media(max-width:520px){
   header nav a:not(.btn){font-size:13.5px}
   header nav{gap:13px}
+  header nav a[href="#paying"]{display:none}
   .hero{padding:38px 0 0}
   .btn{padding:12px 18px}          /* tap target */
   .plan{padding:20px}
