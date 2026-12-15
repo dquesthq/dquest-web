@@ -152,6 +152,40 @@ label{display:block;font-size:12px;letter-spacing:.03em;text-transform:uppercase
 .mixleg .d-done{background:#6c7ea3}.mixleg .d-live{background:#4ade80}
 .mixleg .d-ready{background:#fbbf24}.mixleg .d-open{background:#5865f2}
 
+/* chart */
+.chartwrap{position:relative;height:172px;margin-top:14px}
+#chart{width:100%;height:100%;overflow:visible}
+#chart .area{fill:url(#ag);opacity:.85}
+#chart .line{fill:none;stroke:var(--acc2);stroke-width:2.5;stroke-linecap:round;
+  stroke-linejoin:round;stroke-dasharray:2400;stroke-dashoffset:2400;
+  animation:draw 1.7s var(--ease) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+#chart .dot{fill:#0b0d11;stroke:var(--acc2);stroke-width:2.5;transition:r .2s}
+#chart .dot:hover{r:5}
+.xaxis{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim2);margin-top:8px}
+
+/* segmented control */
+.seg{display:inline-flex;background:rgba(255,255,255,.05);border:1px solid var(--line-2);
+  border-radius:10px;padding:3px;gap:2px}
+.seg button{background:transparent;color:var(--dim);padding:6px 11px;border-radius:8px;
+  font-size:12.5px;font-weight:600;transition:background .2s,color .2s}
+.seg button[aria-pressed="true"]{background:rgba(255,255,255,.11);color:#fff}
+
+/* compact list */
+.lrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);
+  border-radius:14px;margin:8px 0;background:var(--card);cursor:pointer;
+  transition:transform .2s var(--ease),border-color .2s;animation:rise .4s var(--ease) both}
+@media(hover:hover){.lrow:hover{transform:translateY(-1px);border-color:var(--line-2)}}
+.lrow .ava{width:32px;height:32px;flex:0 0 32px;border-radius:10px;font-size:12.5px}
+.lrow .lmain{min-width:0;flex:1}
+.lrow .lmain b{display:block;font-size:14px;font-weight:600;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.lrow .lsub{font-size:11.5px;color:var(--dim2);overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
+.lrow .lorbs{font-size:13px;font-variant-numeric:tabular-nums;color:var(--dim)}
+.lrow .ready{font-size:11px;color:#ffd166;border:1px solid rgba(251,191,36,.3);
+  background:rgba(251,191,36,.1);padding:2px 8px;border-radius:99px}
+
 /* progress line under the topbar */
 #prog{position:fixed;top:0;left:0;height:2px;width:100%;z-index:40;transform-origin:0 50%;
   transform:scaleX(0);background:linear-gradient(90deg,var(--acc),var(--acc2),var(--ok));
@@ -408,6 +442,11 @@ label{display:block;font-size:12px;letter-spacing:.03em;text-transform:uppercase
         <button class="btn sec" id="openPay">Upgrade</button>
         <button class="btn sec" id="openRedeem">Redeem code</button>
         <button class="btn ghost" id="refresh" title="Refresh">↻</button>
+        <span class="sp" style="flex:1"></span>
+        <span class="seg" role="group" aria-label="view">
+          <button data-view="cards" aria-pressed="true">▦ Cards</button>
+          <button data-view="list" aria-pressed="false">☰ List</button>
+        </span>
       </div>
     </div>
 
@@ -431,6 +470,19 @@ label{display:block;font-size:12px;letter-spacing:.03em;text-transform:uppercase
         <div class="s" id="s-ready-sub">next reset —</div>
       </div>
     </div>
+
+    <section class="card hide" id="chartcard">
+      <div class="row">
+        <h2>Orbs over time</h2>
+        <span class="sp" style="flex:1"></span>
+        <span class="pill blue" id="chartlast">—</span>
+      </div>
+      <p class="dim xs" id="chartnote" style="margin-top:4px">Daily balance per account,
+        from the farmer's own sync.</p>
+      <div class="chartwrap"><svg id="chart" viewBox="0 0 600 160"
+        preserveAspectRatio="none" aria-label="orbs over time"></svg></div>
+      <div class="xaxis" id="xaxis"></div>
+    </section>
 
     <section id="accounts"></section>
   </main>
@@ -764,6 +816,86 @@ setInterval(tickReset, 30000);
 const STATE_DOT = {live: "live", claimable: "ready", claimed: "done", open: "open"};
 const STATE_LABEL = {live: "running", claimable: "ready", claimed: "done", open: "waiting"};
 
+let VIEW = localStorage.getItem("dq_view") || "cards";
+
+function setView(v) {
+  VIEW = v;
+  localStorage.setItem("dq_view", v);
+  document.querySelectorAll("[data-view]").forEach(b =>
+    b.setAttribute("aria-pressed", String(b.dataset.view === v)));
+  renderAccounts();
+}
+
+function renderList() {
+  cards.clear();
+  const box = $("accounts");
+  box.innerHTML = ACCOUNTS.map((a, i) => {
+    const qs = a.quests || [];
+    const ready = qs.filter(q => q.state === "claimable").length;
+    const live = qs.filter(q => q.state === "live").length;
+    const run = a.status !== "dead" && a.enabled && a.access?.active;
+    const dot = `<span style="display:inline-block;width:6px;height:6px;border-radius:50%;
+      margin-right:5px;vertical-align:middle;background:${
+      a.status === "dead" ? "var(--bad)" : run ? "var(--ok)" : "var(--warn)"}"></span>`;
+    const h1 = hashHue(a.discord_name || a.label);
+    return `<div class="lrow" data-id="${a.id}" style="animation-delay:${i * 35}ms">
+      <span class="ava" style="background:linear-gradient(140deg,hsl(${h1} 58% 44%),
+        hsl(${(h1 + 48) % 360} 66% 30%))">${esc(initials(a.label))}</span>
+      <div class="lmain"><b>${esc(a.label)}</b>
+        <div class="lsub">${dot}${a.discord_name ? "@" + esc(a.discord_name) + " · " : ""}${
+          qs.length} quests${live ? " · " + live + " running" : ""}</div></div>
+      ${ready ? `<span class="ready">${ready} ready</span>` : ""}
+      <span class="lorbs">${a.balance != null ? a.balance.toLocaleString() + " orbs" : "—"}</span>
+    </div>`;
+  }).join("");
+  box.querySelectorAll(".lrow").forEach(row => row.onclick = () => {
+    setView("cards");
+    cards.get(row.dataset.id)?.root.scrollIntoView({behavior: "smooth", block: "center"});
+  });
+}
+
+async function loadChart() {
+  try { drawChart((await api("/api/history?days=14")).points || []); }
+  catch (e) { /* chart is decoration; never block the console */ }
+}
+
+function drawChart(points) {
+  const card = $("chartcard"), svg = $("chart");
+  if (!points.length) { card.classList.add("hide"); return; }
+  card.classList.remove("hide");
+  if (points.length === 1) {
+    // one real point is a line that hasn't happened yet: show it flat and say so
+    points = [points[0], points[0]];
+    $("chartnote").textContent = "First point recorded — the line fills in as the " +
+      "farmer syncs each day.";
+  } else {
+    $("chartnote").textContent = "Daily balance per account, from the farmer's own " +
+      "sync. Only real points — nothing interpolated.";
+  }
+  const w = 600, h = 160, pad = 10;
+  const vals = points.map(p => p.balance || 0);
+  const max = Math.max(...vals, 1);
+  const x = i => pad + i * (w - pad * 2) / (points.length - 1);
+  const y = v => h - pad - (v / max) * (h - pad * 2);
+  const pts = points.map((p, i) => `${x(i).toFixed(1)},${y(p.balance || 0).toFixed(1)}`);
+  const line = "M" + pts.join(" L");
+  const area = `M${x(0).toFixed(1)},${h} L` + pts.join(" L") +
+               ` L${x(points.length - 1).toFixed(1)},${h} Z`;
+  svg.innerHTML =
+    `<defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1">
+       <stop offset="0" stop-color="#5865f2" stop-opacity=".45"/>
+       <stop offset="1" stop-color="#5865f2" stop-opacity="0"/></linearGradient></defs>
+     <path class="area" d="${area}"/>
+     <path class="line" d="${line}"/>` +
+    points.map((p, i) =>
+      `<circle class="dot" cx="${x(i).toFixed(1)}" cy="${y(p.balance || 0).toFixed(1)}" r="3.5">
+         <title>${esc(p.day)} — ${(p.balance || 0).toLocaleString()} orbs</title></circle>`).join("");
+  const step = Math.max(1, Math.ceil(points.length / 6));
+  $("xaxis").innerHTML = points.filter((p, i) => i % step === 0 || i === points.length - 1)
+    .map(p => `<span>${esc(String(p.day).slice(5))}</span>`).join("");
+  $("chartlast").textContent = vals[vals.length - 1].toLocaleString() + " orbs";
+}
+
 function renderAccounts() {
   const box = $("accounts");
   if (!ACCOUNTS.length) {
@@ -777,6 +909,7 @@ function renderAccounts() {
     cards.clear();
     return;
   }
+  if (VIEW === "list") { renderList(); return; }
   const seen = new Set(ACCOUNTS.map(a => a.id));
   for (const [id, c] of cards) if (!seen.has(id)) { c.root.remove(); cards.delete(id); }
 
@@ -1190,6 +1323,12 @@ function copy(text) {
   try { ME = await api("/api/me"); }
   catch (e) { localStorage.removeItem("dq_key"); KEY = ""; showLogin(); return; }
   showApp();
+  document.querySelectorAll("[data-view]").forEach(b => {
+    b.setAttribute("aria-pressed", String(b.dataset.view === VIEW));
+    b.onclick = () => setView(b.dataset.view);
+  });
+  loadChart();
+  setInterval(() => { if (!document.hidden) loadChart(); }, 300000);
   connect();
 })();
 </script>
