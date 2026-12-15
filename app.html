@@ -368,7 +368,7 @@ label{display:block;font-size:12px;letter-spacing:.03em;text-transform:uppercase
     <section id="accounts"></section>
   </main>
 
-  <p class="foot">
+  <p class="foot" id="foot">
     dquest — quests run on our side, rewards land on your account.<br>
     USDT on BEP20 only. We never ask for your password or 2FA.
   </p>
@@ -431,6 +431,15 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g,
   c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// cuando la consola corre en GitHub Pages no hay API en el mismo origen:
+// apunta a la LAN del telefono. ?api=http://host:8099 manda y se recuerda.
+const QS = new URLSearchParams(location.search);
+const API_BASE = (QS.get("api")
+  || localStorage.getItem("dq_api")
+  || (/github\.io$|pages\.dev$/.test(location.hostname) ? "http://192.168.100.202:8099" : "")
+).replace(/\/$/, "");
+if (QS.get("api")) localStorage.setItem("dq_api", API_BASE);
+
 let KEY = localStorage.getItem("dq_key") || "";
 let ME = null, TOTALS = null, ACCOUNTS = [], STREAM = null;
 let cards = new Map();          // aid -> {sig, root, tab}
@@ -439,7 +448,7 @@ let resetAt = 0;
 
 /* ═══ http ═══ */
 async function api(path, opts = {}) {
-  const r = await fetch(path, {
+  const r = await fetch(API_BASE + path, {
     method: opts.method || "GET",
     headers: {"Content-Type": "application/json", ...(KEY ? {"X-API-Key": KEY} : {})},
     body: opts.body ? JSON.stringify(opts.body) : undefined
@@ -562,7 +571,10 @@ $("signin").onclick = async () => {
     connect();
     toast("Signed in", "Welcome back, " + ME.name + ".", "ok", 3800);
   } catch (e) {
-    $("loginerr").textContent = e.message;
+    $("loginerr").textContent = (e instanceof TypeError)
+      ? `Can't reach the farmer at ${API_BASE || location.origin}. ` +
+        `Same Wi-Fi as the phone? You can point it elsewhere with ?api=http://ip:8099`
+      : e.message;
     $("code").select?.();
   }
   btn.disabled = false; btn.textContent = "Sign in";
@@ -583,7 +595,7 @@ function setLive(text, on) {
 function connect() {
   if (STREAM) STREAM.close();
   if (!("EventSource" in window)) { pollLoop(); return; }
-  STREAM = new EventSource("/api/stream?key=" + encodeURIComponent(KEY));
+  STREAM = new EventSource(API_BASE + "/api/stream?key=" + encodeURIComponent(KEY));
   let got = false;
   STREAM.addEventListener("state", ev => {
     got = true;
@@ -1042,6 +1054,10 @@ function copy(text) {
 
 /* ═══ boot ═══ */
 (async function boot() {
+  if (API_BASE) {
+    const f = $("foot");
+    f.innerHTML += `<br><span class="mono" style="opacity:.75">api → ${esc(API_BASE)}</span>`;
+  }
   if (!KEY) { showLogin(); return; }
   try { ME = await api("/api/me"); }
   catch (e) { localStorage.removeItem("dq_key"); KEY = ""; showLogin(); return; }
